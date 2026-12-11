@@ -1,0 +1,13 @@
+# Google Chrome for ARM64 devices: GoogleChrome.yaml with the ARM64 download.
+base: GoogleChrome
+url: https://dl.google.com/tag/s/dl/chrome/install/GoogleChromeStandaloneEnterprise_Arm64.msi
+preDownloadScript: |
+  $VURL = "https://versionhistory.googleapis.com/v1/chrome/platforms/win_arm64/channels/stable/versions/all/releases?filter=endtime=none&order_by=fraction%20desc"
+  $Content = Invoke-WebRequest $VURL -UseBasicParsing
+  $JSON = $Content.content | ConvertFrom-JSON
+  $Version = $JSON.releases[0].version
+  $fileDetectionVersion = $Version
+fileName: GoogleChromeStandaloneEnterprise_Arm64.msi
+id: GoogleChrome.arm64
+displayName: Google Chrome (ARM64)
+architecture: arm64

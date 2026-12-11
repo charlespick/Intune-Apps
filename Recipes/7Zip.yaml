@@ -1,0 +1,27 @@
+# 7-Zip, x64 MSI. From the engine's Recipes/7zip.yaml, with scopeTags dropped
+# (upstream placeholders; defaultScopeTags applies). 7-Zip does not update
+# itself, so MSI product code detection stays.
+url: https://github.com/ip7z/7zip
+urlRedirects: false
+preDownloadScript: |
+  using module .\Modules\Custom\GithubDownloader.psm1
+  using module .\Modules\VersionPro.psm1
+  $downloadFileRegex = "7z[0-9]{3,5}-x64\.msi$"
+  $versionRegex = "(\.{0,1}[0-9]{1,2}){2,4}"
+  $Script:downloader = [GithubDownloader]::new($URL, $downloadFileRegex, $versionRegex)
+  $downloader.Update()
+  $Version = $downloader.LatestVersion
+  $URL = $downloader.URL
+  $filename = $downloader.filename
+  $fileDetectionVersion = ([VersionPro]$Version).ToString(4)
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: 7Zip.png
+id: 7Zip
+displayName: 7-Zip
+publisher: Igor Pavlov
+categories: ["productivity"]
+description: 7-Zip is a free, open-source file archiver for creating and opening compressed files such as .zip and .7z.
+fileType: msi
+detectionType: msi
+architecture: x64

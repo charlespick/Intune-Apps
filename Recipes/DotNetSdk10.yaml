@@ -1,0 +1,36 @@
+# .NET SDK 10, x64. From the engine's Recipes/dotnetsdk10.yaml, with these
+# changes:
+#   - Release from Microsoft's release metadata (latest-sdk) instead of scraping
+#     the download page's links.
+#   - minOSVersion dropped (upstream W11_22H2); .NET 10 supports our default.
+# The SDK carries the matching .NET and ASP.NET Core runtimes. Detection is the
+# SDK's own InstalledVersions value, so it is exact by design: each SDK
+# band (10.0.1xx, 10.0.2xx, ...) is a separate install.
+url: https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json
+urlRedirects: false
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $version = [string]$metadata.'latest-sdk'
+  $sdk = $metadata.releases.sdks | Where-Object version -eq $version | Select-Object -First 1
+  $file = $sdk.files | Where-Object { $_.rid -eq 'win-x64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $file) { throw "No win-x64 installer for .NET SDK $version in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+installScript: <filename> /install /quiet /norestart
+uninstallScript: <filename> /uninstall /quiet /norestart
+iconFile: DotNet.png
+id: DotNetSdk10
+displayName: .NET SDK 10
+publisher: Microsoft
+categories: ["development & design"]
+description: The .NET 10 SDK is the toolkit for building and running .NET applications, including the .NET and ASP.NET Core runtimes.
+fileType: EXE
+detectionType: registry
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\x64\sdk'
+registryDetectionMethod: integer
+registryDetectionOperator: equal
+registryDetectionValue: 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

@@ -1,0 +1,30 @@
+# Microsoft Visual C++ Redistributable (ARM64), for native ARM64 apps on ARM64
+# devices. VisualCppRedistX64.yaml with the ARM64 download and the ARM64
+# runtime's registry entry; x64 apps on those devices still need the x64 one.
+base: VisualCppRedistX64
+url: https://aka.ms/vc14/vc_redist.arm64.exe
+preDownloadScript: |
+  $vcRedist = Join-Path $Temp 'vc_redist.arm64.exe'
+  Invoke-WebRequest -Uri $url -OutFile $vcRedist -UseBasicParsing
+  $vcVersion = (Get-Item -LiteralPath $vcRedist).VersionInfo.FileVersionRaw
+  $version = '{0}.{1}.{2}' -f $vcVersion.Major, $vcVersion.Minor, $vcVersion.Build
+downloadScript: |
+  $vcSignature = Get-AuthenticodeSignature -LiteralPath $vcRedist
+  if ($vcSignature.Status -ne 'Valid' -or $vcSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Microsoft Corporation') {
+      throw "vc_redist.arm64.exe is not validly signed by Microsoft Corporation ($($vcSignature.Status), $($vcSignature.SignerCertificate.Subject))."
+  }
+  Move-Item -LiteralPath $vcRedist -Destination (Join-Path (Get-Location).Path $fileName) -Force
+fileName: vc_redist.arm64.exe
+id: VisualCppRedistArm64
+displayName: Microsoft Visual C++ Redistributable (ARM64)
+detectionScript: |
+  $minimum = [version]'<version>'
+  $runtime = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\ARM64' -ErrorAction SilentlyContinue
+  $found = $null
+  if ($runtime.Installed -eq 1 -and [version]::TryParse(('{0}.{1}.{2}' -f $runtime.Major, $runtime.Minor, $runtime.Bld), [ref]$found) -and $found -ge $minimum) {
+      Write-Output "Detected: $found"
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: arm64

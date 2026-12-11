@@ -1,0 +1,12 @@
+# PuTTY for ARM64 devices: Putty.yaml with the ARM64 download.
+base: Putty
+preDownloadScript: |
+  $Content = Invoke-WebRequest -Uri $URL -UseBasicParsing
+  $link = ($Content.Links | Where-Object href -match "/wa64/putty-arm64-[0-9]+\.[0-9]+-installer\.msi$" | Select-Object -First 1).href
+  if (-not $link) { throw 'No ARM64 PuTTY MSI on the latest-release page.' }
+  $filename = $link.Split("/")[-1]
+  $Version = $filename.Split("-")[2]
+  $URL = "https://the.earth.li/~sgtatham/putty/$Version/wa64/$filename"
+id: Putty.arm64
+displayName: PuTTY (ARM64)
+architecture: arm64

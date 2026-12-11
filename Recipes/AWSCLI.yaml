@@ -1,0 +1,51 @@
+# AWS CLI v2, x64 MSI, all users. Not an engine recipe.
+#
+# AWSCLIV2.msi is unversioned, so the pre-download script stages it once to
+# read the MSI ProductVersion, then the package is built from the versioned
+# AWSCLIV2-<version>.msi so it matches exactly.
+#
+# AWS CLI v1 (C:\Program Files\Amazon\AWSCLI) is a separate product. Where both
+# are installed, whichever is first on PATH answers to `aws`.
+#
+# Detection runs `aws --version`, needs >= the packaged version.
+url: https://awscli.amazonaws.com/AWSCLIV2.msi
+urlRedirects: false
+preDownloadScript: |
+  $stagedMsi = Join-Path $Temp 'AWSCLIV2.msi'
+  Invoke-YardstickBitsDownload -Source $url -Destination $stagedMsi
+  try {
+      $productVersion = @(Get-MsiProperty -Path $stagedMsi -Property ProductVersion) | ForEach-Object { "$_".Trim() } | Where-Object { $_ } | Select-Object -Last 1
+  } finally {
+      Remove-Item -LiteralPath $stagedMsi -Force -ErrorAction SilentlyContinue
+  }
+  $parsed = $null
+  if (-not [version]::TryParse([string]$productVersion, [ref]$parsed)) { throw "Unexpected AWS CLI MSI version '$productVersion'." }
+  $version = $parsed.ToString(3)
+  $url = "https://awscli.amazonaws.com/AWSCLIV2-$version.msi"
+  $fileName = "AWSCLIV2-$version.msi"
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: AWSCLI.png
+id: AWSCLI
+displayName: AWS CLI v2
+publisher: Amazon Web Services, Inc.
+categories: ["development & design"]
+description: The AWS CLI is a command-line tool for managing Amazon Web Services. Relaunch your terminal after installation to use it.
+fileType: msi
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $aws = Join-Path $env:ProgramW6432 'Amazon\AWSCLIV2\aws.exe'
+  if (-not (Test-Path -LiteralPath $aws)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $aws --version 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch 'aws-cli/(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "AWS CLI $found"
+  exit 0
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

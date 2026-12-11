@@ -1,0 +1,64 @@
+# Claude Cowork Support: enables the Windows "Virtual Machine Platform"
+# optional feature, which Claude Desktop's Cowork requires. Not an application:
+# there is nothing to download, so the package is a placeholder file and the
+# install script is the whole payload.
+#
+# Claude does not depend on this app. Users who want Cowork install it
+# themselves from Company Portal, as Claude's description tells them, so only
+# they take the restart.
+#
+# Apps that cannot run without the feature (WSL, Rancher Desktop) depend on
+# Windows Virtual Machine Platform instead, which enables the same feature but
+# is never listed in Company Portal. Keep the two apps' install, uninstall and
+# detection scripts identical.
+#
+# The feature only takes effect after a restart. Detection treats
+# EnablePending as installed so Intune does not retry or report failure while
+# the device waits for its next restart. Cowork starts working after a
+# "Restart" (not shutdown: Fast Startup leaves virtualization uninitialized).
+#
+# Bump `version` below to force a redeploy (for example to change the scripts).
+preDownloadScript: |
+  $version = '1.0'
+  $fileName = 'VirtualMachinePlatform.txt'
+downloadScript: |
+  # No installer exists. Intune needs a file to wrap, so write a marker.
+  Set-Content -LiteralPath (Join-Path $PWD.Path $fileName) -Value 'Enables the Windows Virtual Machine Platform optional feature. See the install script.'
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+
+  $feature = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+  if ($feature.State -notin 'Enabled', 'EnablePending') {
+      Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -All -NoRestart | Out-Null
+  }
+  exit 0
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+
+  # Other products (WSL2, Windows Sandbox, Docker) can depend on this feature,
+  # so removing it is deliberate and takes effect after a restart.
+  Disable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart | Out-Null
+  exit 0
+id: ClaudeCoworkSupport
+displayName: Claude Cowork Support
+publisher: Makerland
+categories: ["productivity"]
+description: |
+    Use Cowork in the Claude desktop app to extend Claude's capabilities to your entire computer.
+
+    **Installing Claude Cowork Support will require a restart of your computer.**
+fileName: VirtualMachinePlatform.txt
+iconFile: ClaudeCoworkSupport.png
+detectionType: script
+detectionScript: |
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -ErrorAction SilentlyContinue).State
+  if ($state -in 'Enabled', 'EnablePending') {
+      Write-Output 'Detected'
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress
+minOSVersion: W11_24H2

@@ -1,0 +1,31 @@
+# Notepad++, x64. From the engine's Recipes/notepadplusplus.yaml, with these
+# changes:
+#   - Detection is notepad++.exe's file version, >= the packaged version,
+#     instead of ==, so a device its updater has moved on stays detected.
+#   - Version padding uses the engine's Format-FileDetectionVersion.
+#   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
+url:
+urlRedirects: false
+preDownloadScript: |
+  $html = Invoke-WebRequest "https://notepad-plus-plus.org/downloads/" -UseBasicParsing
+  $s = $($html.links | Select-String "Current Version") -replace ".{0,}Current Version "
+  $version = ($s.Substring(0, $s.IndexOf(";")) -split "<")[0]
+  if ($version -notmatch '^[0-9]+(\.[0-9]+)+$') { throw "Unexpected Notepad++ version '$version'." }
+  $url = "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v$version/npp.$version.Installer.x64.exe"
+  $fileName = "npp.$version.Installer.x64.exe"
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: <filename> /S
+uninstallScript: '"C:\Program Files\Notepad++\uninstall.exe" /S'
+iconFile: NotepadPlusPlus.png
+id: NotepadPlusPlus
+displayName: Notepad++
+publisher: Don Ho
+categories: ["development & design"]
+description: Notepad++ is a free source code editor and Notepad replacement that supports many programming languages.
+fileType: EXE
+detectionType: file
+fileDetectionPath: 'C:\Program Files\Notepad++'
+fileDetectionName: notepad++.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

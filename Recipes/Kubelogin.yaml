@@ -1,0 +1,56 @@
+# Azure kubelogin, win-amd64. Not an engine recipe.
+#
+# A single executable. The package is kubelogin.exe plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\kubelogin and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the download
+# against the release's kubelogin-win-amd64.zip.sha256.
+#
+# Detection runs `kubelogin --version`, needs >= the packaged version, and
+# needs the folder on the system PATH.
+url: https://api.github.com/repos/Azure/kubelogin/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected kubelogin release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $asset = $release.assets | Where-Object name -eq 'kubelogin-win-amd64.zip' | Select-Object -First 1
+  $sums = $release.assets | Where-Object name -eq 'kubelogin-win-amd64.zip.sha256' | Select-Object -First 1
+  if (-not $asset -or -not $sums) { throw "kubelogin $($release.tag_name) has no win-amd64 zip and checksum." }
+  $url = [string]$asset.browser_download_url
+  $checksumUrl = [string]$sums.browser_download_url
+  $fileName = 'kubelogin.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -ChecksumUrl $checksumUrl -File $fileName
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name kubelogin
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name kubelogin
+iconFile: Kubelogin.png
+id: Kubelogin
+displayName: Azure kubelogin
+publisher: Microsoft Corporation
+categories: ["development & design"]
+description: Connect kubectl to AKS clusters and other OIDC-enabled Kubernetes environments with your Microsoft Entra ID account. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\kubelogin\kubelogin.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $exe --version 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^git hash: v(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "kubelogin $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

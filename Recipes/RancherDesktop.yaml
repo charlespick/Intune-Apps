@@ -1,0 +1,127 @@
+# Rancher Desktop, x64 MSI, machine-wide. Not an engine recipe.
+#
+# The free (Apache 2.0) replacement for Docker Desktop. It runs the moby engine,
+# so the docker CLI, docker compose and the Docker socket work as before, and
+# can also run a local Kubernetes cluster.
+#
+# DEPENDENCY (manual, one-time): in the Intune portal, open Rancher Desktop >
+# Properties > Dependencies > Add, pick "Windows Subsystem for Linux", and set
+# it to "Automatically install". WSL in turn depends on Windows Virtual
+# Machine Platform, so the whole chain installs. Rancher Desktop starts after
+# the device's next Restart (not shut down).
+#
+# The MSI refuses to install unless it finds WSL. Its own check runs
+# `wsl --version`, which is unreliable as SYSTEM, so the install script checks
+# for the WSL package itself and passes WSLINSTALLED=1. That also skips the
+# MSI's own WSL kernel update; the WSL app keeps WSL current. ALLUSERS=1 makes
+# the install machine-wide (the MSI only defaults to that when it detects WSL).
+#
+# Settings: the install script writes a deployment profile under
+# HKLM\SOFTWARE\Policies\Rancher Desktop. Because it is in HKLM, users' own
+# HKCU profiles are ignored. It also skips the first-run dialog.
+#   Defaults (users can change): moby engine, Kubernetes off.
+#   Locked: the updater is off (non-admins cannot update a machine-wide install
+#   and Intune ships each release), and telemetry is off.
+# $profileVersion is Rancher Desktop's settings schema version
+# (CURRENT_SETTINGS_VERSION in pkg/rancher-desktop/config/settings.ts, 19 in
+# v1.24.0). Older versions are migrated on read, so it only needs bumping to
+# use a setting added later. To change the profile, edit the install script and
+# bump $profileRevision in both it and the detection script.
+#
+# The release's SHA-256 digest from the GitHub API is checked after download.
+# It comes from the same place as the download, so it only proves the file
+# arrived intact.
+url: https://api.github.com/repos/rancher-sandbox/rancher-desktop/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected Rancher Desktop release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $fileName = "Rancher.Desktop.Setup.$version.msi"
+  $asset = $release.assets | Where-Object name -eq $fileName | Select-Object -First 1
+  if (-not $asset) { throw "Rancher Desktop $($release.tag_name) has no asset named $fileName." }
+  if ([string]$asset.digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "Rancher Desktop asset $fileName has no SHA-256 digest." }
+  $sha256 = $Matches['hash']
+  $url = [string]$asset.browser_download_url
+postDownloadScript: |
+  $actual = (Get-FileHash -LiteralPath $fileName -Algorithm SHA256).Hash
+  if ($actual -ne $sha256) { throw "SHA-256 mismatch for ${fileName}: expected $sha256, got $actual." }
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $profileVersion = 19
+  $profileRevision = 1
+
+  if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramW6432 'WSL\wsl.exe'))) {
+      Write-Output 'Windows Subsystem for Linux is not installed; it must be a dependency of this app.'
+      exit 1
+  }
+
+  $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList "/i `"$PSScriptRoot\<filename>`" /qn /norestart ALLUSERS=1 WSLINSTALLED=1" -Wait -PassThru
+  if ($process.ExitCode -notin 0, 3010) { exit $process.ExitCode }
+
+  # Deployment profile. Booleans are REG_DWORD, strings REG_SZ.
+  $root = 'HKLM:\SOFTWARE\Policies\Rancher Desktop'
+  Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+  $settings = @(
+      @('Defaults', '', 'version', 'DWord', $profileVersion),
+      @('Defaults\containerEngine', '', 'name', 'String', 'moby'),
+      @('Defaults\kubernetes', '', 'enabled', 'DWord', 0),
+      @('Locked', '', 'version', 'DWord', $profileVersion),
+      @('Locked\application\updater', '', 'enabled', 'DWord', 0),
+      @('Locked\application\telemetry', '', 'enabled', 'DWord', 0)
+  )
+  foreach ($s in $settings) {
+      $key = Join-Path $root $s[0]
+      New-Item -Path $key -Force | Out-Null
+      New-ItemProperty -LiteralPath $key -Name $s[2] -PropertyType $s[3] -Value $s[4] -Force | Out-Null
+  }
+  # Read by detection only; Rancher Desktop ignores it.
+  New-ItemProperty -LiteralPath $root -Name MakerlandProfileRevision -PropertyType DWord -Value $profileRevision -Force | Out-Null
+
+  exit $process.ExitCode
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+
+  $app = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -eq 'Rancher Desktop' -and $_.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$' } |
+    Select-Object -First 1
+  $code = 0
+  if ($app) {
+      $process = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList '/x', $app.PSChildName, '/qn', '/norestart' -Wait -PassThru
+      $code = $process.ExitCode
+      if ($code -notin 0, 3010) { exit $code }
+  }
+
+  # Users' containers, images and settings stay in their profiles.
+  Remove-Item -LiteralPath 'HKLM:\SOFTWARE\Policies\Rancher Desktop' -Recurse -Force -ErrorAction SilentlyContinue
+  exit $code
+iconFile: RancherDesktop.png
+id: RancherDesktop
+displayName: Rancher Desktop
+publisher: SUSE
+categories: ["development & design"]
+description: |
+    Build, inspect and run containers on your computer. Rancher Desktop works with the familiar docker and docker compose commands and can run a local Kubernetes cluster.
+
+    **Installing Rancher Desktop may require a restart of your computer.**
+fileType: msi
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $profileRevision = 1
+
+  $exe = Join-Path $env:ProgramW6432 'Rancher Desktop\Rancher Desktop.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+  $found = $null
+  $text = ([string](Get-Item -LiteralPath $exe).VersionInfo.ProductVersion) -replace '[^0-9.].*$', ''
+  if (-not [version]::TryParse($text, [ref]$found) -or $found -lt $expected) { Write-Output 'Not Detected'; exit 1 }
+
+  $revision = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Rancher Desktop' -Name MakerlandProfileRevision -ErrorAction SilentlyContinue).MakerlandProfileRevision
+  if ($revision -ne $profileRevision) { Write-Output 'Not Detected'; exit 1 }
+
+  Write-Output "Rancher Desktop $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress
+minOSVersion: W11_24H2

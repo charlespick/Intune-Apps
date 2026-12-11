@@ -1,0 +1,51 @@
+# WinSCP, all users. From the engine's Recipes/winscp.yaml, with these changes:
+#   - No Selenium. The download page's "Direct download" link is a signed CDN
+#     URL in plain HTML, so the pre-download script reads it and BITS fetches it.
+#     Upstream drove headless Firefox.
+#   - Detection scans both uninstall hives for WinSCP's ARP entry, >= the
+#     packaged version, instead of == on one fixed 32-bit key.
+#   - Uninstall path quoted.
+url: https://winscp.net/eng/download.php
+urlRedirects: false
+preDownloadScript: |
+  $page = (Invoke-WebRequest $url -UseBasicParsing).Content
+  $target = [regex]::Match($page, 'href="(/download/WinSCP-([0-9]+(?:\.[0-9]+)+)-Setup\.exe/download)"')
+  if (-not $target.Success) { throw 'No WinSCP Setup download on the download page.' }
+  $version = $target.Groups[2].Value
+  $fileName = "WinSCP-$version-Setup.exe"
+  $page = (Invoke-WebRequest "https://winscp.net$($target.Groups[1].Value)" -UseBasicParsing).Content
+  $cdn = [regex]::Match($page, 'href="(https://cdn\.winscp\.net/files/' + [regex]::Escape($fileName) + '\?secure=[^"]+)"')
+  if (-not $cdn.Success) { throw "No direct CDN link for $fileName." }
+  $url = [System.Net.WebUtility]::HtmlDecode($cdn.Groups[1].Value)
+installScript: <filename> /VERYSILENT /ALLUSERS /NORESTART
+uninstallScript: '"%ProgramFiles(x86)%\WinSCP\unins000.exe" /VERYSILENT /NORESTART'
+iconFile: WinSCP.png
+id: WinSCP
+displayName: WinSCP
+publisher: Martin Prikryl
+categories: ["productivity"]
+description: WinSCP is a free SFTP, FTP, WebDAV and SCP client for transferring files between your computer and remote servers.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $roots = @(
+      'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+      'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+  )
+  foreach ($root in $roots) {
+      foreach ($entry in @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
+          $props = Get-ItemProperty -Path $entry.PSPath -ErrorAction SilentlyContinue
+          if ($props.DisplayName -notlike 'WinSCP*') { continue }
+          $found = $null
+          if ([version]::TryParse([string]$props.DisplayVersion, [ref]$found) -and $found -ge $expected) {
+              Write-Output 'Detected'
+              exit 0
+          }
+      }
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

@@ -1,0 +1,74 @@
+# Windows Subsystem for Linux, x64 MSI. Not an engine recipe.
+#
+# Modern WSL is the package Microsoft releases on GitHub (microsoft/WSL), not
+# the inbox "Windows Subsystem for Linux" optional feature, which only WSL 1
+# needs. The Store listing ships the same bits, but a Store app cannot have
+# Intune dependencies, and WSL 2 cannot run without the Virtual Machine
+# Platform feature.
+#
+# DEPENDENCY (manual, one-time): in the Intune portal, open WSL > Properties >
+# Dependencies > Add, pick "Windows Virtual Machine Platform" (not Claude
+# Cowork Support), and set it to "Automatically install". The feature needs a
+# restart (Restart, not shut down) before WSL 2 distros start.
+#
+# Distros are per-user and not part of this app. Once WSL is installed, users
+# run `wsl --install -d Ubuntu` (no admin needed). What users may do with WSL
+# (WSL 1, custom kernels, networking, firewall) is set by the Settings Catalog's
+# "Windows Subsystem for Linux" category, not here.
+#
+# The release digest from the GitHub API is checked after download. It comes
+# from the same place as the download, so it only proves the file arrived
+# intact.
+#
+# Detection is the file version of %ProgramFiles%\WSL\wsl.exe, >= the packaged
+# version, so a device that updated itself (`wsl --update`) stays detected.
+# C:\Windows\System32\wsl.exe is the inbox stub and says nothing about this
+# package. For the same reason, uninstall finds the installed product code in
+# the registry instead of using the packaged MSI's.
+url: https://api.github.com/repos/microsoft/WSL/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected WSL release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $fileName = "wsl.$version.0.x64.msi"
+  $asset = $release.assets | Where-Object name -eq $fileName | Select-Object -First 1
+  if (-not $asset) { throw "WSL $($release.tag_name) has no asset named $fileName." }
+  if ([string]$asset.digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "WSL asset $fileName has no SHA-256 digest." }
+  $sha256 = $Matches['hash']
+  $url = [string]$asset.browser_download_url
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $actual = (Get-FileHash -LiteralPath $fileName -Algorithm SHA256).Hash
+  if ($actual -ne $sha256) { throw "SHA-256 mismatch for ${fileName}: expected $sha256, got $actual." }
+installScript: msiexec /i <filename> /qn /norestart
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+
+  $app = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+    Where-Object { $_.DisplayName -eq 'Windows Subsystem for Linux' -and $_.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$' } |
+    Select-Object -First 1
+  if (-not $app) { exit 0 }
+
+  $process = Start-Process -FilePath msiexec.exe -ArgumentList '/x', $app.PSChildName, '/qn', '/norestart' -Wait -PassThru
+  exit $process.ExitCode
+iconFile: WSL.png
+id: WSL
+displayName: Windows Subsystem for Linux
+publisher: Microsoft Corporation
+categories: ["development & design"]
+featured: true
+description: |
+    Windows Subsystem for Linux (WSL) runs Linux distributions such as Ubuntu on Windows. After installation, run `wsl --install -d Ubuntu` to add a distribution.
+
+    **Installing Windows Subsystem for Linux may require a restart of your computer.**
+fileType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\WSL'
+fileDetectionName: wsl.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64
+installExperience: system
+restartBehavior: suppress
+minOSVersion: W11_24H2

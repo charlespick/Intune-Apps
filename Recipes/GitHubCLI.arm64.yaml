@@ -1,0 +1,15 @@
+# GitHub CLI for ARM64 devices: GitHubCLI.yaml with the ARM64 download.
+base: GitHubCLI
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected GitHub CLI release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $fileName = "gh_${version}_windows_arm64.msi"
+  $asset = $release.assets | Where-Object name -eq $fileName | Select-Object -First 1
+  if (-not $asset) { throw "GitHub CLI $($release.tag_name) has no asset named $fileName." }
+  if ([string]$asset.digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "GitHub CLI asset $fileName has no SHA-256 digest." }
+  $sha256 = $Matches['hash']
+  $url = [string]$asset.browser_download_url
+id: GitHubCLI.arm64
+displayName: GitHub CLI (ARM64)
+architecture: arm64

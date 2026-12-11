@@ -1,0 +1,34 @@
+# .NET Desktop Runtime 8, x64. Same as DotNetDesktopRuntime10.yaml, for the 8.0
+# channel. From the engine's Recipes/dotnetdesktopruntime8.yaml, with the same
+# changes.
+#
+# .NET 8 support ends on 2026-11-10. Keep this only while apps still need it,
+# then move this file to Recipes/Disabled.
+url: https://builds.dotnet.microsoft.com/dotnet/release-metadata/8.0/releases.json
+urlRedirects: false
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $release = $metadata.releases | Where-Object 'release-version' -eq $metadata.'latest-release' | Select-Object -First 1
+  $version = [string]$release.windowsdesktop.version
+  $file = $release.windowsdesktop.files | Where-Object { $_.rid -eq 'win-x64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $version -or -not $file) { throw "No win-x64 Desktop Runtime installer for .NET $($metadata.'latest-release') in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+installScript: <filename> /install /quiet /norestart
+uninstallScript: <filename> /uninstall /quiet /norestart
+iconFile: DotNet.png
+id: DotNetDesktopRuntime8
+displayName: .NET Desktop Runtime 8
+publisher: Microsoft
+categories: ["other apps"]
+description: The .NET 8 Desktop Runtime runs applications built with .NET 8.
+fileType: EXE
+detectionType: registry
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App'
+registryDetectionMethod: integer
+registryDetectionOperator: equal
+registryDetectionValue: 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

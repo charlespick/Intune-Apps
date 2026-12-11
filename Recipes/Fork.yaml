@@ -1,0 +1,138 @@
+# Fork (git client), x64, per user. Not an engine recipe.
+#
+# Fork is a Velopack app. By default it installs per user, to %LocalAppData%\Fork,
+# with an HKCU uninstall entry, and its settings.json and extracted git live in
+# that same folder. This runs in the signed-in user's context
+# (installExperience: user).
+#
+# Setup can install machine-wide (--installto "C:\Program Files\Fork"). Tested:
+# standard users can run it, and settings.json and logs still go to the user's
+# %LocalAppData%\Fork and persist. That isn't used because the git setting below
+# is per user and must be set for each user (TLS inspection, and no bundled git
+# in that layout), the Start menu shortcut goes to the installing account only,
+# and Velopack updates of a machine-wide install are untested.
+#
+# Intune installs Fork once; Fork updates itself after that. User-context
+# installs show a visible window, and Fork's own updater needs no admin and only
+# a restart. So:
+#   - Detection accepts any installed version. New versions published here are
+#     detected as installed on devices that already have Fork, so Intune never
+#     runs the install again on them.
+#   - supersedence and autoUpdateOnAssignment are off.
+#   - The install script never runs setup over an existing install. Setup
+#     renames the install folder for rollback and then deletes it, which wipes
+#     settings.json (repositories, workspaces, preferences).
+# The version and setup come from the feed Fork itself checks (releases.win.json)
+# and the setup must carry a valid Danil Pristupov Authenticode signature.
+#
+# Git: Fork keeps its git choice in settings.json as GitInstancePath; there is no
+# registry setting or setup option for it. After installing, the script points
+# it at Git for Windows (C:\Program Files\Git\bin\git.exe, from the Git recipe)
+# when that exists and Fork is unset or still on its bundled copy under
+# %LocalAppData%\Fork\gitInstance. A git chosen by the user is left alone. Make
+# Git for Windows a dependency of this app in Intune so it is there first.
+url: https://fork.dev/update/win/releases.win.json
+urlRedirects: false
+preDownloadScript: |
+  $forkFeed = Invoke-RestMethod -Uri $url
+  $forkRelease = @($forkFeed.Assets | Where-Object { $_.PackageId -eq 'Fork' -and $_.Type -eq 'Full' -and $_.Version -match '^\d+\.\d+\.\d+$' }) |
+      Sort-Object { [version]$_.Version } | Select-Object -Last 1
+  if (-not $forkRelease) { throw 'The Fork release feed listed no full package.' }
+  $version = [string]$forkRelease.Version
+  $fileName = "Fork-$version.exe"
+  $url = "https://cdn.fork.dev/win/$fileName"
+downloadScript: |
+  $forkSetup = Join-Path (Get-Location).Path $fileName
+  Invoke-WebRequest -Uri $url -OutFile $forkSetup -UseBasicParsing
+  $forkSignature = Get-AuthenticodeSignature -LiteralPath $forkSetup
+  if ($forkSignature.Status -ne 'Valid' -or $forkSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Danil Pristupov') {
+      throw "$fileName is not validly signed by Danil Pristupov ($($forkSignature.Status), $($forkSignature.SignerCertificate.Subject))."
+  }
+  $forkFound = [string](Get-Item -LiteralPath $forkSetup).VersionInfo.ProductVersion
+  if ($forkFound -ne $version) { throw "$fileName reports version $forkFound, expected $version." }
+  Write-Host "Packaged $fileName, signature verified."
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $setup = Join-Path $PSScriptRoot '<filename>'
+  $root = Join-Path $env:LOCALAPPDATA 'Fork'
+  $updater = Join-Path $root 'Update.exe'
+  $settingsPath = Join-Path $root 'settings.json'
+  # Hard-coded: Intune's agent is 32-bit, so $env:ProgramFiles is the x86 folder.
+  $gitForWindows = 'C:\Program Files\Git\bin\git.exe'
+
+  if (Test-Path -LiteralPath $updater) {
+      # Already installed and updating itself. Never run setup here, it deletes settings.json.
+      Write-Output 'Fork is already installed.'
+  }
+  else {
+      Write-Output 'Installing Fork <version>.'
+      # WaitForExit, not Start-Process -Wait: Windows PowerShell's -Wait also
+      # waits for children, and setup leaves Fork running.
+      $process = Start-Process -FilePath $setup -ArgumentList '--silent' -PassThru
+      $null = $process.Handle
+      $process.WaitForExit()
+      if ($process.ExitCode -ne 0) { throw "$setup exited with $($process.ExitCode)." }
+      # Setup starts Fork. Close it so it can't write its own settings.json over
+      # the git choice below when it exits.
+      Get-Process -Name 'Fork' -ErrorAction SilentlyContinue |
+          Where-Object { $_.Path -and $_.Path.StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase) } |
+          Stop-Process -Force -ErrorAction SilentlyContinue
+      if (-not (Test-Path -LiteralPath $updater)) { throw "Fork setup finished but $updater is missing." }
+  }
+
+  if (Test-Path -LiteralPath $gitForWindows) {
+      $gitValue = ConvertTo-Json -InputObject $gitForWindows
+      if (-not (Test-Path -LiteralPath $settingsPath)) {
+          [IO.File]::WriteAllText($settingsPath, "{`r`n  `"GitInstancePath`": $gitValue`r`n}")
+          Write-Output "Set Fork's git to $gitForWindows."
+      }
+      else {
+          # Edit only this value, in place, so the rest of the file is untouched.
+          $settings = [IO.File]::ReadAllText($settingsPath)
+          $match = [regex]::Match($settings, '"GitInstancePath"\s*:\s*(null|"(?:[^"\\]|\\.)*")')
+          if ($match.Success) {
+              $current = [string](ConvertFrom-Json -InputObject "{`"v`":$($match.Groups[1].Value)}").v
+              $bundled = Join-Path $root 'gitInstance'
+              if (-not $current -or $current.StartsWith("$bundled\", [StringComparison]::OrdinalIgnoreCase)) {
+                  $settings = $settings.Remove($match.Groups[1].Index, $match.Groups[1].Length).Insert($match.Groups[1].Index, $gitValue)
+                  [IO.File]::WriteAllText($settingsPath, $settings)
+                  Write-Output "Set Fork's git to $gitForWindows (was '$current')."
+              }
+          }
+      }
+  }
+  exit 0
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $updater = Join-Path $env:LOCALAPPDATA 'Fork\Update.exe'
+  if (Test-Path -LiteralPath $updater) {
+      # Velopack stops Fork, removes %LocalAppData%\Fork and the HKCU uninstall entry.
+      $process = Start-Process -FilePath $updater -ArgumentList '--uninstall --silent' -PassThru
+      $null = $process.Handle
+      $process.WaitForExit()
+      if ($process.ExitCode -ne 0) { throw "Fork uninstall exited with $($process.ExitCode)." }
+  }
+  exit 0
+iconFile: Fork.png
+id: Fork
+displayName: Fork
+publisher: Fork
+categories: ["development & design"]
+description: Fork is a fast and friendly Git client for Windows.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  # Any version: Fork updates itself, so Intune only installs it where it is missing.
+  $updater = Join-Path $env:LOCALAPPDATA 'Fork\Update.exe'
+  $arp = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fork' -ErrorAction SilentlyContinue
+  if ((Test-Path -LiteralPath $updater) -and $arp) {
+      Write-Output "Detected: Fork $($arp.DisplayVersion)"
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+supersedence: false
+autoUpdateOnAssignment: false
+architecture: AllWithARM64
+installExperience: user
+restartBehavior: suppress

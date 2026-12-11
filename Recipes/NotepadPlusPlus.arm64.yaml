@@ -1,0 +1,13 @@
+# Notepad++ for ARM64 devices: NotepadPlusPlus.yaml with the ARM64 download.
+base: NotepadPlusPlus
+preDownloadScript: |
+  $html = Invoke-WebRequest "https://notepad-plus-plus.org/downloads/" -UseBasicParsing
+  $s = $($html.links | Select-String "Current Version") -replace ".{0,}Current Version "
+  $version = ($s.Substring(0, $s.IndexOf(";")) -split "<")[0]
+  if ($version -notmatch '^[0-9]+(\.[0-9]+)+$') { throw "Unexpected Notepad++ version '$version'." }
+  $url = "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v$version/npp.$version.Installer.arm64.exe"
+  $fileName = "npp.$version.Installer.arm64.exe"
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+id: NotepadPlusPlus.arm64
+displayName: Notepad++ (ARM64)
+architecture: arm64

@@ -1,0 +1,67 @@
+# RSAT: Hyper-V Management Tools. Unlike the other Rsat*.yaml recipes this is
+# not a capability (Feature on Demand): Hyper-V's tools ship with Windows as
+# the optional feature Microsoft-Hyper-V-Tools-All, so the scripts use the
+# *-WindowsOptionalFeature cmdlets. Not an application: there is nothing to
+# download, so the package is a placeholder file and the install script is the
+# whole payload.
+#
+# Tools only, for managing remote Hyper-V hosts. It does not enable the
+# hypervisor; that is the HyperV recipe, which includes these tools. Nothing
+# is fetched from Windows Update, so WSUS-only devices are fine.
+#
+# Detection treats EnablePending as installed so Intune does not retry while
+# the device waits for a restart.
+#
+# Bump `version` below to force a redeploy (for example to change the scripts).
+preDownloadScript: |
+  $version = '1.0'
+  $fileName = 'RsatHyperVTools.txt'
+downloadScript: |
+  # No installer exists. Intune needs a file to wrap, so write a marker.
+  Set-Content -LiteralPath (Join-Path $PWD.Path $fileName) -Value 'Enables the Windows optional feature Microsoft-Hyper-V-Tools-All. See the install script.'
+powerShellInstallScript: |
+  # The DISM cmdlets refuse to service 64-bit Windows from 32-bit PowerShell.
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  $feature = 'Microsoft-Hyper-V-Tools-All'
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName $feature).State
+  if ($state -notin 'Enabled', 'EnablePending') {
+      if ((Enable-WindowsOptionalFeature -Online -FeatureName $feature -All -NoRestart).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+powerShellUninstallScript: |
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  $feature = 'Microsoft-Hyper-V-Tools-All'
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName $feature).State
+  if ($state -in 'Enabled', 'EnablePending') {
+      if ((Disable-WindowsOptionalFeature -Online -FeatureName $feature -NoRestart).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+id: RsatHyperVTools
+displayName: 'RSAT: Hyper-V Management Tools'
+publisher: Microsoft
+categories: ["computer management"]
+description: 'Manage Hyper-V hosts from your computer with Hyper-V Manager and the Hyper-V PowerShell module. To run virtual machines on your own computer, install "Hyper-V" from Company Portal instead.'
+fileName: RsatHyperVTools.txt
+iconFile: RSAT.png
+detectionType: script
+detectionScript: |
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName 'Microsoft-Hyper-V-Tools-All' -ErrorAction SilentlyContinue).State
+  if ($state -in 'Enabled', 'EnablePending') {
+      Write-Output 'Detected'
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

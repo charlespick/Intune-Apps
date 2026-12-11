@@ -1,0 +1,27 @@
+# Visual Studio Code, x64 system installer. From the engine's
+# Recipes/visualstudiocode.yaml, with these changes:
+#   - Detection is Code.exe's file version, >= the packaged version, instead of
+#     ==. VS Code updates itself, and an updated device should stay detected.
+#   - scopeTags and upstream's site-specific blacklist dropped.
+url: https://code.visualstudio.com/sha/download?build=stable&os=win32-x64
+urlRedirects: true
+preDownloadScript: |
+  $fileName = ($url -split "/")[-1]
+  if ($fileName -notmatch '^VSCodeSetup-x64-(?<ver>[0-9]+\.[0-9]+\.[0-9]+)\.exe$') { throw "Unexpected VS Code download '$url'." }
+  $version = $Matches['ver']
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: <filename> /VERYSILENT /NORESTART /MERGETASKS=!runcode
+uninstallScript: '"C:\Program Files\Microsoft VS Code\unins000.exe" /VERYSILENT /NORESTART'
+iconFile: VisualStudioCode.png
+id: VisualStudioCode
+displayName: Visual Studio Code
+publisher: Microsoft
+categories: ["development & design"]
+description: Visual Studio Code is a free source code editor from Microsoft.
+fileType: EXE
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\Microsoft VS Code'
+fileDetectionName: Code.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

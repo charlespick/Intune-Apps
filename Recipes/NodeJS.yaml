@@ -1,0 +1,27 @@
+# Node.js, x64 MSI. From the engine's Recipes/nodejs.yaml, with these changes:
+#   - Packages the newest LTS release. Upstream took the newest non-LTS
+#     ("Current") release, which is supported for months, not years.
+#   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
+# Node does not update itself, so MSI product code detection stays.
+url: https://nodejs.org/dist/index.json
+urlRedirects: false
+preDownloadScript: |
+  # lts is false for Current releases and the LTS codename otherwise. Assign
+  # first: piped straight on, Invoke-RestMethod passes the array as one object.
+  $releaseIndex = Invoke-RestMethod -Uri $url
+  $release = $releaseIndex | Where-Object { $_.lts -and $_.files -contains "win-x64-msi" } | Select-Object -First 1
+  if (-not $release) { throw 'No LTS Node.js release with a win-x64 MSI in the release index.' }
+  $version = $release.version.TrimStart("v")
+  $fileName = "node-$($release.version)-x64.msi"
+  $url = "https://nodejs.org/dist/$($release.version)/$fileName"
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: NodeJS.png
+id: NodeJS
+displayName: Node.js LTS
+publisher: OpenJS Foundation
+categories: ["development & design"]
+description: Node.js is a JavaScript runtime built on Chrome's V8 engine.
+fileType: msi
+detectionType: msi
+architecture: AllWithARM64

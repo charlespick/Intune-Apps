@@ -1,0 +1,43 @@
+# QuickLook, MSI, all users. Not an engine recipe. The version and MSI come from
+# the latest GitHub release (prereleases excluded); the MSI is unsigned, so it is
+# checked against the SHA-256 GitHub records for the asset. QuickLook only
+# notifies about updates, so detection is the MSI product code, at the MSI's own
+# ProductVersion.
+url: https://api.github.com/repos/QL-Win/QuickLook/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $qlRelease = Invoke-YardstickGitHubApi $url
+  $version = [string]$qlRelease.tag_name -replace '^v', ''
+  if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected QuickLook release tag '$($qlRelease.tag_name)'." }
+  $qlAsset = @($qlRelease.assets | Where-Object { $_.name -eq "QuickLook-$version.msi" })
+  if ($qlAsset.Count -ne 1) { throw "QuickLook release $version has no QuickLook-$version.msi asset." }
+  if ($qlAsset[0].digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "QuickLook-$version.msi has no SHA-256 digest on GitHub." }
+  $qlHash = $matches['hash']
+  $url = $qlAsset[0].browser_download_url
+  $fileName = $qlAsset[0].name
+postDownloadScript: |
+  $qlMsi = Join-Path (Get-Location).Path $fileName
+  $qlFound = (Get-FileHash -LiteralPath $qlMsi -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($qlFound -ne $qlHash) { throw "$fileName SHA-256 is $qlFound, GitHub lists $qlHash." }
+  $installer = New-Object -ComObject WindowsInstaller.Installer
+  $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($qlMsi, 0))
+  $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @("SELECT Value FROM Property WHERE Property = 'ProductVersion'"))
+  $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+  $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+  $fileDetectionVersion = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 1)
+  $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($database)
+  if (-not $fileDetectionVersion.StartsWith($version)) { throw "$fileName ProductVersion is $fileDetectionVersion, expected $version." }
+installScript: msiexec /i "<filename>" ALLUSERS=1 /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: QuickLook.png
+id: QuickLook
+displayName: QuickLook
+publisher: QL-Win
+categories: ["productivity"]
+description: QuickLook previews a file in File Explorer when you select it and press the spacebar.
+fileType: MSI
+detectionType: msi
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

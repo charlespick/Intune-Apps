@@ -49,7 +49,7 @@ jobs:
                 $recipe = Get-Content $_.FullName -Raw | ConvertFrom-Yaml
                 if ($recipe.id -cne $id) { throw "id '$($recipe.id)' does not match the filename" }
                 & ./engine/Tests/RecipeHarness/Test-RecipeSchema.ps1 -RecipePath $_.FullName `
-                  -RecipesPath config/Recipes -IconsPath config/Icons -NoSync
+                  -RecipesPath config/Recipes -NoSync -SkipIconCheck
                 if ($LASTEXITCODE) { throw "schema check exited $LASTEXITCODE" }
               } catch {
                 Write-Host "::error file=$rel::$id`: $($_.Exception.Message)"

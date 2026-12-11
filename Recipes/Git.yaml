@@ -1,0 +1,40 @@
+# Git for Windows, 64-bit. From the engine's Recipes/Git.yaml, with these changes:
+#   - Release from the GitHub API's latest release instead of scraping the
+#     releases page. The version is the installer's: 2.56.0 for windows.1,
+#     2.56.0.2 for windows.2, matching git.exe's file version.
+#   - HTTPS uses the native Windows Secure Channel library (CURLOption=WinSSL),
+#     so git trusts the Windows certificate store, including our internal root
+#     CA. Upstream set OpenSSL, which uses Git's bundled CA file and does not.
+#   - Setup choices are passed as /o: options instead of an INF written by a
+#     post-download script. Anything not listed keeps the installer's default.
+#     Editor stays the default (Vim); the installer silently falls back to it
+#     anyway when the chosen editor is not installed.
+#   - autoupdate and scalar components left out; Intune does the updating.
+#   - Detection is git.exe's file version, >= the packaged version, instead of
+#     ==, so a device updated by hand is still reported as installed.
+#   - Uninstall path quoted; upstream's site-specific blacklist dropped.
+url: https://api.github.com/repos/git-for-windows/git/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  $asset = $release.assets | Where-Object name -match '^Git-[0-9]+(\.[0-9]+){2,3}-64-bit\.exe$' | Select-Object -First 1
+  if (-not $asset) { throw "No 64-bit Git installer in release $($release.tag_name)." }
+  $fileName = $asset.name
+  $url = $asset.browser_download_url
+  $version = ($fileName -replace '^Git-', '') -replace '-64-bit\.exe$', ''
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: <filename> /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /COMPONENTS="ext,ext\shellhere,ext\guihere,gitlfs,assoc,assoc_sh,windowsterminal" /o:CURLOption=WinSSL /o:PathOption=Cmd /o:SSHOption=OpenSSH /o:CRLFOption=CRLFAlways /o:UseCredentialManager=Enabled
+uninstallScript: '"C:\Program Files\Git\unins000.exe" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES'
+iconFile: Git.png
+id: Git
+displayName: Git for Windows
+publisher: The Git Development Community
+categories: ["development & design"]
+description: Git for Windows is the Git version control system for Windows, with Git Bash and Git GUI.
+fileType: EXE
+detectionType: file
+fileDetectionPath: 'C:\Program Files\Git\cmd'
+fileDetectionName: git.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

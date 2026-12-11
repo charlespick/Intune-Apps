@@ -1,0 +1,15 @@
+# .NET SDK 10 for ARM64 devices: DotNetSdk10.yaml with the ARM64 download.
+base: DotNetSdk10
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $version = [string]$metadata.'latest-sdk'
+  $sdk = $metadata.releases.sdks | Where-Object version -eq $version | Select-Object -First 1
+  $file = $sdk.files | Where-Object { $_.rid -eq 'win-arm64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $file) { throw "No win-arm64 installer for .NET SDK $version in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\arm64\sdk'
+id: DotNetSdk10.arm64
+displayName: .NET SDK 10 (ARM64)
+architecture: arm64

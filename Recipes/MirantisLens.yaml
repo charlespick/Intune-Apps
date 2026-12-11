@@ -1,0 +1,65 @@
+# Mirantis Lens (Lens Desktop), x64, all users. Not an engine recipe.
+#
+# The release comes from latest.yml, the electron-updater feed Lens itself
+# checks. Its file name has spaces, so the installer is saved as
+# Lens-Setup-<version>.x64.exe, checked against the feed's SHA-512, and must
+# carry a valid Mirantis, Inc. Authenticode signature.
+#
+# The electron-builder installer takes /allusers /S and installs to
+# C:\Program Files\Lens. Feed versions look like 2026.9.181013-latest; the
+# -latest suffix is dropped for <version>.
+#
+# Detection is a script because neither built-in rule can compare these
+# versions. Lens.exe's numeric file version wraps the build past 65535
+# (2026.6.260931 reads as 2026.6.64323), and the ARP DisplayVersion carries the
+# -latest suffix and compares as a string (2026.10 < 2026.9). Lens updates
+# itself, so the script reads DisplayVersion from the ARP key, whose name
+# electron-builder derives from the appId, and accepts >= the packaged version.
+url: https://api.k8slens.dev/binaries/latest.yml
+urlRedirects: false
+preDownloadScript: |
+  $lensFeed = [string](Invoke-RestMethod -Uri $url)
+  if ($lensFeed -notmatch '(?m)^version:\s*(\d+\.\d+\.\d+)(-latest)?\s*$') { throw 'The Lens update feed reported no version.' }
+  $version = $Matches[1]
+  if ($lensFeed -notmatch '(?m)^path:\s*(.+?\.exe)\s*$') { throw "The Lens update feed listed no installer for $version." }
+  $lensFeedFile = $Matches[1].Trim("'", '"')
+  if ($lensFeed -notmatch '(?m)^sha512:\s*>-\s*\r?\n\s+([A-Za-z0-9+/=]{88})\s*$') { throw "The Lens update feed listed no SHA-512 for $version." }
+  $lensSha512 = $Matches[1]
+  $url = 'https://api.k8slens.dev/binaries/' + [uri]::EscapeDataString($lensFeedFile)
+  $fileName = "Lens-Setup-$version.x64.exe"
+downloadScript: |
+  $lensOut = Join-Path (Get-Location).Path $fileName
+  Invoke-WebRequest -Uri $url -OutFile $lensOut -UseBasicParsing
+  # The feed's SHA-512 is base64; Get-FileHash gives hex.
+  $lensHex = (Get-FileHash -LiteralPath $lensOut -Algorithm SHA512).Hash
+  $lensHash = [Convert]::ToBase64String([Convert]::FromHexString($lensHex))
+  if ($lensHash -ne $lensSha512) { throw "$fileName SHA-512 $lensHash does not match the feed's $lensSha512." }
+  $lensSignature = Get-AuthenticodeSignature -LiteralPath $lensOut
+  if ($lensSignature.Status -ne 'Valid' -or $lensSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Mirantis, Inc.') {
+      throw "$fileName is not validly signed by Mirantis, Inc. ($($lensSignature.Status), $($lensSignature.SignerCertificate.Subject))."
+  }
+  Write-Host "Packaged $fileName ($lensFeedFile), SHA-512 and signature verified."
+installScript: <filename> /allusers /S
+uninstallScript: '"C:\Program Files\Lens\Uninstall Lens.exe" /allusers /S'
+iconFile: MirantisLens.png
+id: MirantisLens
+displayName: Lens
+publisher: Mirantis, Inc.
+categories: ["development & design"]
+description: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\aa51b2b3-6ec1-5b89-bcc4-2b0b1e949d84'
+  $installed = [string](Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion
+  $found = $null
+  if ([version]::TryParse(($installed -replace '-.*$', ''), [ref]$found) -and $found -ge $expected) {
+      Write-Output 'Detected'
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

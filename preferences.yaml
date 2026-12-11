@@ -6,7 +6,7 @@
 #####################################
 
 Recipes: '%GITHUB_WORKSPACE%\config\Recipes'
-Icons: '%GITHUB_WORKSPACE%\config\Icons'
+Icons: '%RUNNER_TEMP%\Yardstick\Icons'
 Scripts: '%GITHUB_WORKSPACE%\config\Scripts'
 
 Buildspace: '%RUNNER_TEMP%\Yardstick\Buildspace'

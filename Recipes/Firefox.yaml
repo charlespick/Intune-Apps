@@ -1,0 +1,29 @@
+# Mozilla Firefox, 64-bit en-US MSI. From the engine's Recipes/firefox.yaml,
+# with these changes:
+#   - Detection is firefox.exe's file version, >= the packaged version, instead
+#     of a registry key whose name holds the version. Firefox updates itself,
+#     which renames that key and made an updated device look uninstalled.
+#   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
+url: https://download.mozilla.org/?product=firefox-msi-latest-ssl&os=win64&lang=en-US
+urlRedirects: true
+preDownloadScript: |
+  $fileName = $url.Split("/")[-1].Replace("%20", " ")
+  if ($fileName -notmatch '^Firefox Setup (?<ver>[0-9]+(\.[0-9]+)+)\.msi$') { throw "Unexpected Firefox download '$url'." }
+  $version = $Matches['ver']
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: msiexec /i "<filename>" /qn /norestart
+uninstallScript: '"%ProgramFiles%\Mozilla Firefox\uninstall\helper.exe" -ms'
+iconFile: Firefox.png
+id: Firefox
+displayName: Mozilla Firefox
+publisher: Mozilla
+categories: ["productivity"]
+featured: true
+description: Browse the web freely, with Mozilla's Firefox.
+fileType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\Mozilla Firefox'
+fileDetectionName: firefox.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

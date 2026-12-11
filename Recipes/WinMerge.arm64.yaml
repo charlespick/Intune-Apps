@@ -1,0 +1,17 @@
+# WinMerge for ARM64 devices: WinMerge.yaml with the ARM64 download.
+base: WinMerge
+preDownloadScript: |
+  using module .\Modules\VersionPro.psm1
+  $release = Invoke-YardstickGitHubApi 'https://api.github.com/repos/WinMerge/winmerge/releases/latest'
+  $asset = $release.assets |
+    Where-Object { $_.name -match '^WinMerge-[0-9]+(?:\.[0-9]+)+-ARM64-Setup\.exe$' -and $_.name -notmatch 'PerUser' } |
+    Select-Object -First 1
+  if (-not $asset) { throw 'Could not find the machine-wide WinMerge ARM64 Setup installer asset.' }
+  $match = [regex]::Match($asset.name, '^WinMerge-(?<version>[0-9]+(?:\.[0-9]+)+)-ARM64-Setup\.exe$')
+  if (-not $match.Success) { throw "Could not parse WinMerge version from '$($asset.name)'." }
+  $version = $match.Groups['version'].Value
+  $url = $asset.browser_download_url
+  $fileName = $asset.name
+id: WinMerge.arm64
+displayName: WinMerge (ARM64)
+architecture: arm64

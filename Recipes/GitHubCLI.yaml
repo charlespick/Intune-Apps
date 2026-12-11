@@ -1,0 +1,52 @@
+# GitHub CLI, x64 MSI, all users. From the engine's Recipes/githubcli.yaml, with
+# these changes:
+#   - Release from the GitHub API instead of the engine's GithubDownloader.
+#   - The MSI must match the release's SHA-256 digest and carry a valid
+#     GitHub, Inc. signature.
+#   - Detection runs `gh --version`, >= the packaged version, instead of the MSI
+#     product code. gh.exe has no file version to check.
+url: https://api.github.com/repos/cli/cli/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected GitHub CLI release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $fileName = "gh_${version}_windows_amd64.msi"
+  $asset = $release.assets | Where-Object name -eq $fileName | Select-Object -First 1
+  if (-not $asset) { throw "GitHub CLI $($release.tag_name) has no asset named $fileName." }
+  if ([string]$asset.digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "GitHub CLI asset $fileName has no SHA-256 digest." }
+  $sha256 = $Matches['hash']
+  $url = [string]$asset.browser_download_url
+postDownloadScript: |
+  $actual = (Get-FileHash -LiteralPath $fileName -Algorithm SHA256).Hash
+  if ($actual -ne $sha256) { throw "SHA-256 mismatch for ${fileName}: expected $sha256, got $actual." }
+  $ghSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($ghSignature.Status -ne 'Valid' -or $ghSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'GitHub, Inc.') {
+      throw "$fileName is not validly signed by GitHub, Inc. ($($ghSignature.Status), $($ghSignature.SignerCertificate.Subject))."
+  }
+installScript: msiexec /i "<filename>" /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: GitHubCLI.png
+id: GitHubCLI
+displayName: GitHub CLI
+publisher: GitHub, Inc.
+categories: ["development & design"]
+description: GitHub CLI brings pull requests, issues, Actions and other GitHub features to the command line. Relaunch your terminal after installation to use it.
+fileType: msi
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'GitHub CLI\gh.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $exe --version 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^gh version (\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "GitHub CLI $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

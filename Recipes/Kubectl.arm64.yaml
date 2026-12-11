@@ -1,0 +1,12 @@
+# kubectl for ARM64 devices: Kubectl.yaml with the ARM64 download.
+base: Kubectl
+preDownloadScript: |
+  $tag = ([string](Invoke-RestMethod -Uri $url)).Trim()
+  if ($tag -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected stable Kubernetes release '$tag'." }
+  $version = $Matches['ver']
+  $url = "https://dl.k8s.io/release/$tag/bin/windows/arm64/kubectl.exe"
+  $checksumUrl = "$url.sha256"
+  $fileName = 'kubectl.exe'
+id: Kubectl.arm64
+displayName: kubectl (ARM64)
+architecture: arm64

@@ -1,0 +1,71 @@
+# Hyper-V: the hypervisor, the Virtual Machine Management service and the
+# management tools, via the Windows optional feature Microsoft-Hyper-V-All.
+# Not an application: there is nothing to download, so the package is a
+# placeholder file and the install script is the whole payload.
+#
+# Needs Windows Pro, Enterprise or Education and hardware virtualization
+# enabled in firmware. Hyper-V only starts after a restart, so install exits
+# 3010 when Windows asks for one. Detection treats EnablePending as installed
+# so Intune does not retry while the device waits for that restart.
+#
+# For the management tools alone (Hyper-V Manager and the Hyper-V PowerShell
+# module, to manage remote hosts) use RsatHyperVTools instead.
+#
+# Bump `version` below to force a redeploy (for example to change the scripts).
+preDownloadScript: |
+  $version = '1.0'
+  $fileName = 'HyperV.txt'
+downloadScript: |
+  # No installer exists. Intune needs a file to wrap, so write a marker.
+  Set-Content -LiteralPath (Join-Path $PWD.Path $fileName) -Value 'Enables the Windows optional feature Microsoft-Hyper-V-All. See the install script.'
+powerShellInstallScript: |
+  # The DISM cmdlets refuse to service 64-bit Windows from 32-bit PowerShell.
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  $feature = 'Microsoft-Hyper-V-All'
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName $feature).State
+  if ($state -notin 'Enabled', 'EnablePending') {
+      if ((Enable-WindowsOptionalFeature -Online -FeatureName $feature -All -NoRestart).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+powerShellUninstallScript: |
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  # Removes the hypervisor and the management tools. VMs on the device stop
+  # working until Hyper-V is enabled again; their files are left in place.
+  $feature = 'Microsoft-Hyper-V-All'
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName $feature).State
+  if ($state -in 'Enabled', 'EnablePending') {
+      if ((Disable-WindowsOptionalFeature -Online -FeatureName $feature -NoRestart).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+id: HyperV
+displayName: Hyper-V
+publisher: Microsoft
+categories: ["computer management"]
+description: |
+    Hyper-V runs virtual machines on your computer. Includes Hyper-V Manager and the Hyper-V PowerShell module.
+
+    **Installing Hyper-V will require a restart of your computer.**
+fileName: HyperV.txt
+iconFile: HyperV.png
+detectionType: script
+detectionScript: |
+  $state = (Get-WindowsOptionalFeature -Online -FeatureName 'Microsoft-Hyper-V-All' -ErrorAction SilentlyContinue).State
+  if ($state -in 'Enabled', 'EnablePending') {
+      Write-Output 'Detected'
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

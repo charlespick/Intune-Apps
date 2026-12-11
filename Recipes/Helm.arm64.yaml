@@ -1,0 +1,13 @@
+# Helm for ARM64 devices: Helm.yaml with the ARM64 download.
+base: Helm
+preDownloadScript: |
+  # GitHub carries only signatures; the binaries are on get.helm.sh.
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected Helm release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $url = "https://get.helm.sh/helm-$($release.tag_name)-windows-arm64.zip"
+  $checksumUrl = "$url.sha256sum"
+  $fileName = 'helm.exe'
+id: Helm.arm64
+displayName: Helm (ARM64)
+architecture: arm64

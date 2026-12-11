@@ -1,0 +1,65 @@
+# RSAT: BitLocker Drive Encryption Administration Utilities. Installs the Windows capability
+# Rsat.BitLocker.Recovery.Tools~~~~0.0.1.0 (a Feature on Demand). Not an application:
+# there is nothing to download, so the package is a placeholder file and the
+# install script is the whole payload. Each RSAT tool is its own app; the other
+# Rsat*.yaml recipes differ only in the capability, names and description.
+#
+# Windows downloads the capability from Windows Update, so the device must be
+# able to reach it. A device pointed only at WSUS fails with 0x800f0954.
+#
+# Detection treats InstallPending as installed so Intune does not retry while
+# the device waits for a restart.
+#
+# Bump `version` below to force a redeploy (for example to change the scripts).
+preDownloadScript: |
+  $version = '1.0'
+  $fileName = 'RsatBitLockerTools.txt'
+downloadScript: |
+  # No installer exists. Intune needs a file to wrap, so write a marker.
+  Set-Content -LiteralPath (Join-Path $PWD.Path $fileName) -Value 'Installs the Windows capability Rsat.BitLocker.Recovery.Tools~~~~0.0.1.0. See the install script.'
+powerShellInstallScript: |
+  # The DISM cmdlets refuse to service 64-bit Windows from 32-bit PowerShell.
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  $capability = 'Rsat.BitLocker.Recovery.Tools~~~~0.0.1.0'
+  $state = (Get-WindowsCapability -Online -Name $capability).State
+  if ($state -notin 'Installed', 'InstallPending') {
+      if ((Add-WindowsCapability -Online -Name $capability).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+powerShellUninstallScript: |
+  if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+      & "$env:SystemRoot\sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+      exit $LASTEXITCODE
+  }
+  $ErrorActionPreference = 'Stop'
+
+  $capability = 'Rsat.BitLocker.Recovery.Tools~~~~0.0.1.0'
+  $state = (Get-WindowsCapability -Online -Name $capability).State
+  if ($state -in 'Installed', 'InstallPending') {
+      if ((Remove-WindowsCapability -Online -Name $capability).RestartNeeded) { exit 3010 }
+  }
+  exit 0
+id: RsatBitLockerTools
+displayName: 'RSAT: BitLocker Drive Encryption Administration Utilities'
+publisher: Microsoft
+categories: ["computer management"]
+description: 'Find BitLocker recovery passwords stored in Active Directory with the BitLocker Recovery Password Viewer in Active Directory Users and Computers.'
+fileName: RsatBitLockerTools.txt
+iconFile: RSAT.png
+detectionType: script
+detectionScript: |
+  $state = (Get-WindowsCapability -Online -Name 'Rsat.BitLocker.Recovery.Tools~~~~0.0.1.0' -ErrorAction SilentlyContinue).State
+  if ($state -in 'Installed', 'InstallPending') {
+      Write-Output 'Detected'
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

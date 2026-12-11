@@ -1,0 +1,14 @@
+# Mozilla Firefox for ARM64 devices: Firefox.yaml with the ARM64 download.
+# Mozilla publishes no ARM64 MSI, so this is the setup EXE, installed with /S.
+base: Firefox
+url: https://download.mozilla.org/?product=firefox-latest-ssl&os=win64-aarch64&lang=en-US
+preDownloadScript: |
+  $fileName = $url.Split("/")[-1].Replace("%20", " ")
+  if ($url -notmatch '/win64-aarch64/' -or $fileName -notmatch '^Firefox Setup (?<ver>[0-9]+(\.[0-9]+)+)\.exe$') { throw "Unexpected Firefox ARM64 download '$url'." }
+  $version = $Matches['ver']
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: '"<filename>" /S'
+id: Firefox.arm64
+displayName: Mozilla Firefox (ARM64)
+fileType: exe
+architecture: arm64

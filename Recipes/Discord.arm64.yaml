@@ -1,0 +1,11 @@
+# Discord for ARM64 devices: Discord.yaml with the ARM64 download.
+base: Discord
+url: https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=arm64
+preDownloadScript: |
+  if ($url -notmatch '/win/arm64/(?<ver>\d+\.\d+\.\d+)/DiscordSetup\.exe$') {
+      throw "Could not read the Discord version from the download URL '$url'."
+  }
+  $version = $matches['ver']
+id: Discord.arm64
+displayName: Discord (ARM64)
+architecture: arm64

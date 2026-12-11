@@ -1,0 +1,17 @@
+# PowerShell 7 for ARM64 devices: PowerShell7.yaml with the ARM64 download.
+base: PowerShell7
+preDownloadScript: |
+  $releases = Invoke-YardstickGitHubApi $url
+  $asset = $releases | Where-Object { -not $_.prerelease -and -not $_.draft } |
+      ForEach-Object { $_.assets } |
+      Where-Object name -match '^PowerShell-[0-9]+\.[0-9]+\.[0-9]+-win-arm64\.msi$' |
+      Sort-Object { [version](($_.name -replace '^PowerShell-', '') -replace '-win-arm64\.msi$', '') } -Descending |
+      Select-Object -First 1
+  if (-not $asset) { throw 'No win-arm64 MSI in any stable PowerShell release.' }
+  $fileName = $asset.name
+  $url = $asset.browser_download_url
+  $version = ($fileName -replace '^PowerShell-', '') -replace '-win-arm64\.msi$', ''
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+id: PowerShell7.arm64
+displayName: PowerShell 7 (ARM64)
+architecture: arm64

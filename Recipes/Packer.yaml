@@ -1,0 +1,57 @@
+# HashiCorp Packer, windows_amd64. Not an engine recipe.
+#
+# A single executable. The package is packer.exe plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\Packer and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the download
+# against HashiCorp's SHA256SUMS and HashiCorp's Authenticode signature.
+#
+# Detection runs `packer version` (CHECKPOINT_DISABLE stops it calling home),
+# needs >= the packaged version, and needs the folder on the system PATH.
+url: https://api.releases.hashicorp.com/v1/releases/packer/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-RestMethod -Uri $url
+  if ($release.is_prerelease) { throw "HashiCorp's latest Packer release $($release.version) is a prerelease." }
+  $build = $release.builds | Where-Object { $_.os -eq 'windows' -and $_.arch -eq 'amd64' } | Select-Object -First 1
+  if (-not $build) { throw "No windows_amd64 build of Packer $($release.version)." }
+  $version = [string]$release.version
+  if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Unexpected Packer version '$version'." }
+  $url = [string]$build.url
+  $checksumUrl = [string]$release.url_shasums
+  $fileName = 'packer.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -ChecksumUrl $checksumUrl -File $fileName -Signer 'HashiCorp, Inc.'
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name Packer
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name Packer
+iconFile: Packer.png
+id: Packer
+displayName: HashiCorp Packer
+publisher: HashiCorp
+categories: ["development & design"]
+description: Packer builds identical machine images for multiple platforms from a single configuration. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\Packer\packer.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $env:CHECKPOINT_DISABLE = '1'
+  $output = & $exe version 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^Packer v(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "Packer $found"
+  exit 0
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

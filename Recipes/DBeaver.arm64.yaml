@@ -1,0 +1,14 @@
+# DBeaver for ARM64 devices: DBeaver.yaml with the ARM64 download.
+base: DBeaver
+preDownloadScript: |
+  using module .\Modules\Custom\GithubDownloader.psm1
+  $downloadFileRegex = "dbeaver.*windows-aarch64\.exe$"
+  $versionRegex = "(\.{0,1}[0-9]{1,2}){3}"
+  $Script:downloader = [GithubDownloader]::new($url, $downloadFileRegex, $versionRegex)
+  $downloader.Update()
+  $version = $downloader.LatestVersion
+  $url = $downloader.URL
+  $filename = $downloader.filename
+id: DBeaver.arm64
+displayName: DBeaver (ARM64)
+architecture: arm64

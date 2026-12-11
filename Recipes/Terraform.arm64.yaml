@@ -1,0 +1,15 @@
+# HashiCorp Terraform for ARM64 devices: Terraform.yaml with the ARM64 download.
+base: Terraform
+preDownloadScript: |
+  $release = Invoke-RestMethod -Uri $url
+  if ($release.is_prerelease) { throw "HashiCorp's latest Terraform release $($release.version) is a prerelease." }
+  $build = $release.builds | Where-Object { $_.os -eq 'windows' -and $_.arch -eq 'arm64' } | Select-Object -First 1
+  if (-not $build) { throw "No windows_arm64 build of Terraform $($release.version)." }
+  $version = [string]$release.version
+  if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Unexpected Terraform version '$version'." }
+  $url = [string]$build.url
+  $checksumUrl = [string]$release.url_shasums
+  $fileName = 'terraform.exe'
+id: Terraform.arm64
+displayName: HashiCorp Terraform (ARM64)
+architecture: arm64

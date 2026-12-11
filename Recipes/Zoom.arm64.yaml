@@ -1,0 +1,6 @@
+# Zoom Workplace for ARM64 devices: Zoom.yaml with the ARM64 download.
+base: Zoom
+url: https://zoom.us/client/latest/ZoomInstallerFull.msi?archType=winarm64
+id: Zoom.arm64
+displayName: Zoom Workplace (ARM64)
+architecture: arm64

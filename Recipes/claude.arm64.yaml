@@ -1,0 +1,33 @@
+# Claude for ARM64 devices: claude.yaml with the ARM64 download.
+base: claude
+url: https://claude.ai/api/desktop/win32/arm64/msix/latest/redirect
+preDownloadScript: |
+  # Anthropic's official enterprise endpoint rejects HEAD requests, so resolve its
+  # 307 with a headers-only GET instead of Yardstick's generic redirect helper.
+  $handler = [System.Net.Http.HttpClientHandler]::new()
+  $handler.AllowAutoRedirect = $false
+  $client = [System.Net.Http.HttpClient]::new($handler)
+  $request = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, $url)
+  $response = $null
+  try {
+      $response = $client.SendAsync($request, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+      if ([int]$response.StatusCode -notin 301, 302, 303, 307, 308 -or -not $response.Headers.Location) {
+          throw "The official Claude endpoint returned HTTP $([int]$response.StatusCode) without a download redirect."
+      }
+      $url = [Uri]::new($request.RequestUri, $response.Headers.Location).AbsoluteUri
+  }
+  finally {
+      if ($response) { $response.Dispose() }
+      $request.Dispose()
+      $client.Dispose()
+      $handler.Dispose()
+  }
+
+  if ($url -notmatch '/win32/arm64/(?<ver>[0-9]+(?:\.[0-9]+)+)/(?<file>Claude-[a-f0-9]+\.msix)$') {
+      throw "The official Claude download did not resolve to a versioned ARM64 MSIX: '$url'."
+  }
+  $version = $Matches['ver']
+  $fileName = $Matches['file']
+id: claude.arm64
+displayName: Claude (ARM64)
+architecture: arm64

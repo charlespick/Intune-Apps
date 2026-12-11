@@ -1,0 +1,28 @@
+# Zoom Workplace, x64 MSI. From the engine's Recipes/zoom.yaml, with these
+# changes:
+#   - Detection is Zoom.exe's file version, >= the packaged version, instead of
+#     the MSI product code, so a device Zoom has updated itself stays detected.
+#     Zoom.exe's version is the same 4-part string as the download URL's.
+url: https://zoom.us/client/latest/ZoomInstallerFull.msi?archType=x64
+urlRedirects: true
+preDownloadScript: |
+  if ($url -notmatch '/prod/(?<ver>[0-9]+(\.[0-9]+){2,3})/') { throw "Unexpected Zoom download '$url'." }
+  $version = $Matches['ver']
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: msiexec /i <filename> /qn /norestart ZConfig="AddFWException=1" MSIRestartManagerControl=Disable
+uninstallScript: msiexec /x <productcode> /qn /norestart
+fileName: ZoomInstallerFull.msi
+iconFile: Zoom.png
+id: Zoom
+displayName: Zoom Workplace
+publisher: Zoom Video Communications, Inc.
+categories: ["collaboration & social"]
+featured: true
+description: Zoom Workplace is Zoom's desktop app for meetings, team chat and phone.
+fileType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\Zoom\bin'
+fileDetectionName: Zoom.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

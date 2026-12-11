@@ -1,0 +1,36 @@
+# .NET Desktop Runtime 10, x64. From the engine's
+# Recipes/dotnetdesktopruntime10.yaml, with these changes:
+#   - Release from Microsoft's release metadata (latest-release) instead of
+#     scraping the download page's links.
+#   - minOSVersion dropped (upstream W11_22H2); .NET 10 supports our default.
+# The Desktop Runtime installer also installs the base .NET Runtime, so this
+# covers console and service apps as well as WinForms/WPF. It does not include
+# the ASP.NET Core Runtime.
+url: https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json
+urlRedirects: false
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $release = $metadata.releases | Where-Object 'release-version' -eq $metadata.'latest-release' | Select-Object -First 1
+  $version = [string]$release.windowsdesktop.version
+  $file = $release.windowsdesktop.files | Where-Object { $_.rid -eq 'win-x64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $version -or -not $file) { throw "No win-x64 Desktop Runtime installer for .NET $($metadata.'latest-release') in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+installScript: <filename> /install /quiet /norestart
+uninstallScript: <filename> /uninstall /quiet /norestart
+iconFile: DotNet.png
+id: DotNetDesktopRuntime10
+displayName: .NET Desktop Runtime 10
+publisher: Microsoft
+categories: ["other apps"]
+description: The .NET 10 Desktop Runtime runs applications built with .NET 10.
+fileType: EXE
+detectionType: registry
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App'
+registryDetectionMethod: integer
+registryDetectionOperator: equal
+registryDetectionValue: 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

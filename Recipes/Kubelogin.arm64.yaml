@@ -1,0 +1,15 @@
+# Azure kubelogin for ARM64 devices: Kubelogin.yaml with the ARM64 download.
+base: Kubelogin
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected kubelogin release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $asset = $release.assets | Where-Object name -eq 'kubelogin-win-arm64.zip' | Select-Object -First 1
+  $sums = $release.assets | Where-Object name -eq 'kubelogin-win-arm64.zip.sha256' | Select-Object -First 1
+  if (-not $asset -or -not $sums) { throw "kubelogin $($release.tag_name) has no win-arm64 zip and checksum." }
+  $url = [string]$asset.browser_download_url
+  $checksumUrl = [string]$sums.browser_download_url
+  $fileName = 'kubelogin.exe'
+id: Kubelogin.arm64
+displayName: Azure kubelogin (ARM64)
+architecture: arm64

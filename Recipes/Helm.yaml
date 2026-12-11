@@ -1,0 +1,59 @@
+# Helm, windows-amd64. Not an engine recipe.
+#
+# A single executable. The package is helm.exe plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\Helm and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the download
+# against get.helm.sh's .sha256sum.
+#
+# Tracks the latest release across major versions: this ships Helm 4, which
+# has breaking changes from Helm 3. Staying on Helm 3 would need the
+# pre-download script to pick the newest v3 release; versionLock alone would
+# only skip the v4 releases this feed returns.
+#
+# Detection runs `helm version --short`, needs >= the packaged version, and
+# needs the folder on the system PATH.
+url: https://api.github.com/repos/helm/helm/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  # GitHub carries only signatures; the binaries are on get.helm.sh.
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected Helm release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $url = "https://get.helm.sh/helm-$($release.tag_name)-windows-amd64.zip"
+  $checksumUrl = "$url.sha256sum"
+  $fileName = 'helm.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -ChecksumUrl $checksumUrl -File $fileName
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name Helm
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name Helm
+iconFile: Helm.png
+id: Helm
+displayName: Helm
+publisher: The Helm Authors
+categories: ["development & design"]
+description: Helm is the package manager for Kubernetes. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\Helm\helm.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $exe version --short 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^v(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "Helm $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

@@ -1,0 +1,43 @@
+# Microsoft Visual C++ v14 Redistributable (2015 and later), x64. From the
+# engine's Recipes/visualcplusplusredist.yaml, with these changes:
+#   - The redistributable must carry a valid Microsoft Corporation signature.
+#   - "using module" dropped; the version is the file version's first three
+#     parts, which is what the runtime's Servicing key records.
+#   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
+url: https://aka.ms/vc14/vc_redist.x64.exe
+urlRedirects: false
+preDownloadScript: |
+  $vcRedist = Join-Path $Temp 'vc_redist.x64.exe'
+  Invoke-WebRequest -Uri $url -OutFile $vcRedist -UseBasicParsing
+  $vcVersion = (Get-Item -LiteralPath $vcRedist).VersionInfo.FileVersionRaw
+  $version = '{0}.{1}.{2}' -f $vcVersion.Major, $vcVersion.Minor, $vcVersion.Build
+downloadScript: |
+  $vcSignature = Get-AuthenticodeSignature -LiteralPath $vcRedist
+  if ($vcSignature.Status -ne 'Valid' -or $vcSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Microsoft Corporation') {
+      throw "vc_redist.x64.exe is not validly signed by Microsoft Corporation ($($vcSignature.Status), $($vcSignature.SignerCertificate.Subject))."
+  }
+  Move-Item -LiteralPath $vcRedist -Destination (Join-Path (Get-Location).Path $fileName) -Force
+installScript: <filename> /install /quiet /norestart
+uninstallScript: <filename> /uninstall /quiet /norestart
+fileName: vc_redist.x64.exe
+iconFile: VisualCppRedist.png
+id: VisualCppRedistX64
+displayName: Microsoft Visual C++ Redistributable (x64)
+publisher: Microsoft Corporation
+categories: ["other apps"]
+description: The Microsoft Visual C++ v14 Redistributable (2015 and later) installs the x64 runtime libraries that apps built with Visual C++ need.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $minimum = [version]'<version>'
+  $runtime = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\DevDiv\VC\Servicing\14.0\RuntimeMinimum' -ErrorAction SilentlyContinue
+  $found = $null
+  if ($runtime.Install -eq 1 -and [version]::TryParse([string]$runtime.Version, [ref]$found) -and $found -ge $minimum) {
+      Write-Output "Detected: $found"
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

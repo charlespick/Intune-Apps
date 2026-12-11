@@ -1,0 +1,15 @@
+# Postman for ARM64 devices: Postman.yaml with the ARM64 download.
+base: Postman
+preDownloadScript: |
+  # Official Postman release changelog feed. Never pin a version here.
+  $release = (Invoke-RestMethod -Uri $url).changelog | Where-Object { $_.channel -eq 'stable' } | Select-Object -First 1
+  if (-not $release) { throw 'The official Postman changelog reported no stable release.' }
+  $version = [string]$release.name
+  if ($version -notmatch '^[0-9]+(\.[0-9]+)+$') { throw "Unexpected Postman version string '$version'." }
+  $asset = $release.assets | Where-Object { $_.url -match '/windowsarm64$' } | Select-Object -First 1
+  if (-not $asset) { throw "The official Postman changelog listed no Windows ARM64 asset for $version." }
+  $url = [string]$asset.url
+  $fileName = "Postman-winarm64-$version.exe"
+id: Postman.arm64
+displayName: Postman (ARM64)
+architecture: arm64

@@ -1,0 +1,53 @@
+# RealVNC Connect Viewer (formerly VNC Viewer), x64 MSI, all users. Not an
+# engine recipe.
+#
+# The vendor download page is behind a Cloudflare JavaScript check, but
+# downloads.realvnc.com serves a fixed "Latest" zip holding one versioned MSI.
+# The version is only in that MSI's name, so the pre-download script fetches
+# the zip (about 20 MB) to read it, and the download script extracts the MSI.
+#
+# ADDFIREWALLEXCEPTIONS=0: the exception only serves the viewer's listening
+# mode (reverse connections), which we don't use, so no inbound rule is added.
+url: https://downloads.realvnc.com/download/file/realvnc-connect-viewer/RealVNC-Connect-Viewer-Latest-Windows.msi.zip
+urlRedirects: false
+preDownloadScript: |
+  $vncZip = Join-Path $Temp 'RealVNC-Connect-Viewer-Latest-Windows.msi.zip'
+  Invoke-WebRequest -Uri $url -OutFile $vncZip -UseBasicParsing
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $archive = [IO.Compression.ZipFile]::OpenRead($vncZip)
+  try {
+      $vncEntry = @($archive.Entries | Where-Object Name -match '^RealVNC-Connect-Viewer-([0-9]+\.[0-9]+\.[0-9]+)-Windows\.msi$')
+  }
+  finally { $archive.Dispose() }
+  if ($vncEntry.Count -ne 1) { throw "Expected one RealVNC Connect Viewer MSI in the zip, found $($vncEntry.Count)." }
+  $fileName = $vncEntry[0].Name
+  $version = $fileName.Split('-')[3]
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+downloadScript: |
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $archive = [IO.Compression.ZipFile]::OpenRead($vncZip)
+  try {
+      $vncMsi = Join-Path (Get-Location).Path $fileName
+      [IO.Compression.ZipFileExtensions]::ExtractToFile($archive.GetEntry($fileName), $vncMsi, $true)
+  }
+  finally { $archive.Dispose() }
+  Remove-Item -LiteralPath $vncZip -Force
+  $vncSignature = Get-AuthenticodeSignature -LiteralPath $vncMsi
+  if ($vncSignature.Status -ne 'Valid' -or $vncSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -notin 'RealVNC Ltd', 'RealVNC Limited') {
+      throw "$fileName is not validly signed by RealVNC ($($vncSignature.Status), $($vncSignature.SignerCertificate.Subject))."
+  }
+installScript: msiexec /i <filename> /qn /norestart ADDFIREWALLEXCEPTIONS=0
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: RealVNCViewer.png
+id: RealVNCViewer
+displayName: RealVNC Viewer
+publisher: RealVNC
+categories: ["computer management"]
+description: RealVNC Viewer (RealVNC Connect Viewer) connects to and controls remote computers running VNC Server.
+fileType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\RealVNC\RealVNC Connect'
+fileDetectionName: rvncconnect.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: AllWithARM64

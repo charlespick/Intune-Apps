@@ -1,0 +1,37 @@
+# Azure CLI, x64 MSI, all users. Not an engine recipe.
+#
+# Detection runs `az version` (telemetry off), needs >= the packaged version.
+url: https://aka.ms/installazurecliwindowsx64
+urlRedirects: true
+preDownloadScript: |
+  $fileName = ($url -split '/')[-1]
+  if ($fileName -notmatch '^azure-cli-(?<ver>[0-9]+\.[0-9]+\.[0-9]+)-x64\.msi$') { throw "Unexpected Azure CLI download '$url'." }
+  $version = $Matches['ver']
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: AzureCLI.png
+id: AzureCLI
+displayName: Azure CLI
+publisher: Microsoft Corporation
+categories: ["development & design"]
+featured: true
+description: The Azure CLI is a command-line tool for managing Azure resources. Relaunch your terminal after installation to use it.
+fileType: msi
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $az = Join-Path $env:ProgramW6432 'Microsoft SDKs\Azure\CLI2\wbin\az.cmd'
+  if (-not (Test-Path -LiteralPath $az)) { Write-Output 'Not Detected'; exit 1 }
+
+  $env:AZURE_CORE_COLLECT_TELEMETRY = 'no'
+  $output = & $az version --output json 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '"azure-cli"\s*:\s*"(\d+\.\d+\.\d+)"' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "Azure CLI $found"
+  exit 0
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

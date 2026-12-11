@@ -1,0 +1,25 @@
+# 7-Zip for ARM64 devices: 7Zip.yaml with the ARM64 download. 7-Zip publishes no
+# ARM64 MSI, so this is the setup EXE, detected by 7z.exe's file version.
+base: 7Zip
+preDownloadScript: |
+  using module .\Modules\Custom\GithubDownloader.psm1
+  using module .\Modules\VersionPro.psm1
+  $downloadFileRegex = "7z[0-9]{3,5}-arm64\.exe$"
+  $versionRegex = "(\.{0,1}[0-9]{1,2}){2,4}"
+  $Script:downloader = [GithubDownloader]::new($URL, $downloadFileRegex, $versionRegex)
+  $downloader.Update()
+  $Version = $downloader.LatestVersion
+  $URL = $downloader.URL
+  $filename = $downloader.filename
+  $fileDetectionVersion = ([VersionPro]$Version).ToString(4)
+installScript: '"<filename>" /S'
+uninstallScript: '"%ProgramFiles%\7-Zip\Uninstall.exe" /S'
+id: 7Zip.arm64
+displayName: 7-Zip (ARM64)
+fileType: exe
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\7-Zip'
+fileDetectionName: 7z.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: arm64

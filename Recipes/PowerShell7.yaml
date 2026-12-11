@@ -1,0 +1,37 @@
+# PowerShell 7, x64 MSI. From the engine's Recipes/powershell7.yaml, with these
+# changes:
+#   - Release is the highest stable version that ships a win-x64 MSI.
+#     Upstream took the most recently published release, which is often a
+#     patch to an older line. 7.7 ships no MSI, so this stays on 7.6 (LTS).
+#   - Detection is pwsh.exe's file version, >= the packaged version, instead of
+#     the MSI product code, so a device updated another way (Microsoft Update,
+#     winget) stays detected.
+url: https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=50
+urlRedirects: false
+preDownloadScript: |
+  $releases = Invoke-YardstickGitHubApi $url
+  $asset = $releases | Where-Object { -not $_.prerelease -and -not $_.draft } |
+      ForEach-Object { $_.assets } |
+      Where-Object name -match '^PowerShell-[0-9]+\.[0-9]+\.[0-9]+-win-x64\.msi$' |
+      Sort-Object { [version](($_.name -replace '^PowerShell-', '') -replace '-win-x64\.msi$', '') } -Descending |
+      Select-Object -First 1
+  if (-not $asset) { throw 'No win-x64 MSI in any stable PowerShell release.' }
+  $fileName = $asset.name
+  $url = $asset.browser_download_url
+  $version = ($fileName -replace '^PowerShell-', '') -replace '-win-x64\.msi$', ''
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: PowerShell7.png
+id: PowerShell7
+displayName: PowerShell 7
+publisher: Microsoft Corporation
+categories: ["computer management"]
+description: PowerShell 7 is a free, cross-platform, open-source shell and scripting language.
+fileType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\PowerShell\7'
+fileDetectionName: pwsh.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

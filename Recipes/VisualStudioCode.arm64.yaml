@@ -1,0 +1,11 @@
+# Visual Studio Code for ARM64 devices: VisualStudioCode.yaml with the ARM64 download.
+base: VisualStudioCode
+url: https://code.visualstudio.com/sha/download?build=stable&os=win32-arm64
+preDownloadScript: |
+  $fileName = ($url -split "/")[-1]
+  if ($fileName -notmatch '^VSCodeSetup-arm64-(?<ver>[0-9]+\.[0-9]+\.[0-9]+)\.exe$') { throw "Unexpected VS Code download '$url'." }
+  $version = $Matches['ver']
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+id: VisualStudioCode.arm64
+displayName: Visual Studio Code (ARM64)
+architecture: arm64

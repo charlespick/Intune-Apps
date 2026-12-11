@@ -3,7 +3,7 @@ name: Package and publish
 on:
   push:
     branches: [main]
-    paths: [Recipes/**, Icons/**, Scripts/**, preferences.yaml]
+    paths: [Recipes/**, Scripts/**, preferences.yaml]
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
@@ -50,6 +50,43 @@ jobs:
           # Hosted runners share egress IPs, so anonymous GitHub API calls hit the 60/hour limit.
           Import-Module ./engine/Modules/YardstickCredential.psm1
           Set-YardstickGitHubToken -Token $env:GH_API_TOKEN
+
+      - name: Download icons
+        shell: pwsh
+        env:
+          YARDSTICK_TENANT_ID: ${{ secrets.YARDSTICK_TENANT_ID }}
+          YARDSTICK_CLIENT_ID: ${{ secrets.YARDSTICK_CLIENT_ID }}
+          ICONS_CONTAINER_URL: ${{ secrets.ICONS_CONTAINER_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $idToken = (Invoke-RestMethod "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" `
+            -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }).value
+          Write-Host "::add-mask::$idToken"
+          $token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$env:YARDSTICK_TENANT_ID/oauth2/v2.0/token" -Body @{
+            client_id             = $env:YARDSTICK_CLIENT_ID
+            scope                 = 'https://storage.azure.com/.default'
+            grant_type            = 'client_credentials'
+            client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
+            client_assertion      = $idToken
+          }).access_token
+          Write-Host "::add-mask::$token"
+
+          $container = $env:ICONS_CONTAINER_URL.TrimEnd('/')
+          $headers = @{ Authorization = "Bearer $token"; 'x-ms-version' = '2023-11-03' }
+          $dest = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/Yardstick/Icons" -Force
+          $marker = ''
+          $count = 0
+          do {
+            $page = Invoke-WebRequest "$container`?restype=container&comp=list&marker=$([uri]::EscapeDataString($marker))" -Headers $headers
+            $xml = [xml]($page.Content.TrimStart([char]0xFEFF))
+            foreach ($name in $xml.EnumerationResults.Blobs.Blob.Name) {
+              if ($name -match '[\\/]') { throw "Icon blob '$name' is in a folder; keep the container flat" }
+              Invoke-WebRequest "$container/$([uri]::EscapeDataString($name))" -Headers $headers -OutFile (Join-Path $dest $name)
+              $count++
+            }
+            $marker = $xml.EnumerationResults.NextMarker
+          } while ($marker)
+          Write-Host "Downloaded $count icon(s)"
 
       - name: Run Yardstick
         shell: pwsh

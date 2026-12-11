@@ -1,0 +1,15 @@
+# .NET Desktop Runtime 10 for ARM64 devices: DotNetDesktopRuntime10.yaml with the ARM64 download.
+base: DotNetDesktopRuntime10
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $release = $metadata.releases | Where-Object 'release-version' -eq $metadata.'latest-release' | Select-Object -First 1
+  $version = [string]$release.windowsdesktop.version
+  $file = $release.windowsdesktop.files | Where-Object { $_.rid -eq 'win-arm64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $version -or -not $file) { throw "No win-arm64 Desktop Runtime installer for .NET $($metadata.'latest-release') in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\arm64\sharedfx\Microsoft.WindowsDesktop.App'
+id: DotNetDesktopRuntime10.arm64
+displayName: .NET Desktop Runtime 10 (ARM64)
+architecture: arm64

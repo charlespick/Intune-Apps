@@ -1,0 +1,23 @@
+# PuTTY, x64 MSI. The latest-release page links the installers under a
+# moving latest/ path; the pre-download script reads the version from that
+# link and fetches the same file from the pinned <version>/ path instead.
+url: https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html
+urlRedirects: false
+preDownloadScript: |
+  $Content = Invoke-WebRequest -Uri $URL -UseBasicParsing
+  $link = ($Content.Links | Where-Object href -match "/w64/putty-64bit-[0-9]+\.[0-9]+-installer\.msi$" | Select-Object -First 1).href
+  if (-not $link) { throw 'No 64-bit PuTTY MSI on the latest-release page.' }
+  $filename = $link.Split("/")[-1]
+  $Version = $filename.Split("-")[2]
+  $URL = "https://the.earth.li/~sgtatham/putty/$Version/w64/$filename"
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: Putty.png
+id: Putty
+displayName: PuTTY
+publisher: Simon Tatham
+categories: ["computer management"]
+description: PuTTY is a free terminal emulator for connecting to remote systems over SSH, Telnet, rlogin and serial ports, with SCP file transfer.
+fileType: msi
+detectionType: msi
+architecture: x64

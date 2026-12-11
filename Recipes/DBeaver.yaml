@@ -1,0 +1,48 @@
+# DBeaver Community, x64, all users. From the engine's Recipes/dbeaver.yaml,
+# with one change: detection scans both uninstall hives for DBeaver's ARP entry,
+# >= the packaged version, instead of one fixed 64-bit key. The NSIS installer
+# decides which registry view it writes to, and a wrong guess reads as
+# "not installed" forever.
+url: https://github.com/dbeaver/dbeaver
+urlRedirects: false
+preDownloadScript: |
+  using module .\Modules\Custom\GithubDownloader.psm1
+  $downloadFileRegex = "dbeaver.*x86_64\.exe$"
+  $versionRegex = "(\.{0,1}[0-9]{1,2}){3}"
+  $Script:downloader = [GithubDownloader]::new($url, $downloadFileRegex, $versionRegex)
+  $downloader.Update()
+  $version = $downloader.LatestVersion
+  $url = $downloader.URL
+  $filename = $downloader.filename
+installScript: <filename> /allusers /S
+uninstallScript: '"C:\Program Files\DBeaver\Uninstall.exe" /allusers /S'
+iconFile: DBeaver.png
+id: DBeaver
+displayName: DBeaver
+publisher: DBeaver Corp
+categories: ["data management", "development & design"]
+description: 'DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.'
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $roots = @(
+      'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
+      'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+  )
+  foreach ($root in $roots) {
+      foreach ($entry in @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
+          $props = Get-ItemProperty -Path $entry.PSPath -ErrorAction SilentlyContinue
+          if ($props.DisplayName -notlike 'DBeaver*') { continue }
+          $found = $null
+          if ([version]::TryParse([string]$props.DisplayVersion, [ref]$found) -and $found -ge $expected) {
+              Write-Output 'Detected'
+              exit 0
+          }
+      }
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

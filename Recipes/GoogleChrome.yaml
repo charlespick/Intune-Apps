@@ -1,0 +1,33 @@
+# Google Chrome, 64-bit enterprise MSI. From the engine's
+# Recipes/googlechrome.yaml, with two changes:
+#   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
+#   - Detection is chrome.exe's file version, >= the packaged version, instead
+#     of the MSI product code. Chrome updates itself between our packages, so
+#     a rule tied to one release's MSI is the wrong question; ">=" keeps an
+#     updated device reported as installed. chrome.exe's version is the real
+#     Chrome version, the same string the versionhistory API returns (the
+#     MSI's own ProductVersion is not).
+url: https://dl.google.com/tag/s/appguid%3D%7B8A69D345-D564-463C-AFF1-A69D9E530F96%7D%26iid%3D%7B04890063-2FDC-8C69-AA75-7BE52EF733F1%7D%26lang%3Den%26browser%3D4%26usagestats%3D0%26appname%3DGoogle%2520Chrome%26needsadmin%3Dtrue%26ap%3Dx64-stable-statsasu_0%26brand%3DGCEA/dl/chrome/install/googlechromestandaloneenterprise64.msi
+urlRedirects: false
+preDownloadScript: |
+  $VURL = "https://versionhistory.googleapis.com/v1/chrome/platforms/win64/channels/stable/versions/all/releases?filter=endtime=none&order_by=fraction%20desc"
+  $Content = Invoke-WebRequest $VURL -UseBasicParsing
+  $JSON = $Content.content | ConvertFrom-JSON
+  $Version = $JSON.releases[0].version
+  $fileDetectionVersion = $Version
+installScript: msiexec /i <filename> /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+fileName: googlechromestandaloneenterprise64.msi
+iconFile: GoogleChrome.png
+id: GoogleChrome
+displayName: Google Chrome
+publisher: Google
+categories: ["productivity"]
+description: Google Chrome is a fast, secure web browser from Google.
+fileType: msi
+detectionType: file
+fileDetectionPath: 'C:\Program Files\Google\Chrome\Application'
+fileDetectionName: chrome.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: x64

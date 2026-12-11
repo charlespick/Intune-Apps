@@ -1,0 +1,41 @@
+# Cyberduck, x64 MSI, all users. From the engine's Recipes/cyberduck.yaml, with
+# these changes:
+#   - InstallBonjour=0 Autostart=1 dropped. They are options of the EXE bundle
+#     (the updater passes them), not properties of the MSI.
+#   - Detection is Cyberduck.exe's file version, >= the packaged version,
+#     instead of the MSI product code, so a device Cyberduck has updated itself
+#     stays detected. The exe's version is the same 4-part string as the feed's.
+#   - The MSI must carry a valid iterate GmbH signature.
+#   - "using module" dropped; nothing here uses VersionPro.
+url: https://version.cyberduck.io/windows/changelog.rss
+urlRedirects: false
+preDownloadScript: |
+  $rss = (Invoke-WebRequest -Uri $url -UseBasicParsing -ErrorAction Stop).Content
+  $match = [regex]::Match($rss, 'url="(?<url>https://update\.cyberduck\.io/(?:[^"/]*/)*Cyberduck-Installer-(?<ver>\d+(?:\.\d+)+)\.exe)"')
+  if (-not $match.Success) { throw 'Could not find Cyberduck Windows installer in changelog RSS.' }
+  $version = $match.Groups['ver'].Value
+  $url = ($match.Groups['url'].Value -replace '\.exe$', '.msi')
+  $fileName = ($url -split '/')[-1]
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $duckSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($duckSignature.Status -ne 'Valid' -or $duckSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'iterate GmbH') {
+      throw "$fileName is not validly signed by iterate GmbH ($($duckSignature.Status), $($duckSignature.SignerCertificate.Subject))."
+  }
+installScript: msiexec /i "<filename>" /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: Cyberduck.png
+id: Cyberduck
+displayName: Cyberduck
+publisher: iterate GmbH
+categories: ["productivity"]
+description: Cyberduck is a libre server and cloud storage browser for FTP, SFTP, WebDAV, Amazon S3, OpenStack Swift, Backblaze B2, Azure, and other services.
+fileType: MSI
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\Cyberduck'
+fileDetectionName: Cyberduck.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

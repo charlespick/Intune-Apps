@@ -1,0 +1,13 @@
+# Git for Windows for ARM64 devices: Git.yaml with the ARM64 download.
+base: Git
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  $asset = $release.assets | Where-Object name -match '^Git-[0-9]+(\.[0-9]+){2,3}-arm64\.exe$' | Select-Object -First 1
+  if (-not $asset) { throw "No ARM64 Git installer in release $($release.tag_name)." }
+  $fileName = $asset.name
+  $url = $asset.browser_download_url
+  $version = ($fileName -replace '^Git-', '') -replace '-arm64\.exe$', ''
+  $fileDetectionVersion = Format-FileDetectionVersion $version
+id: Git.arm64
+displayName: Git for Windows (ARM64)
+architecture: arm64

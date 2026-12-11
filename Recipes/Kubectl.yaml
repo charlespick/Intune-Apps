@@ -1,0 +1,56 @@
+# kubectl, the Kubernetes CLI, windows/amd64. Not an engine recipe.
+#
+# A single executable. The package is kubectl.exe plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\kubectl and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the download
+# against the release's kubectl.exe.sha256.
+#
+# Tracks the current stable Kubernetes release (dl.k8s.io/release/stable.txt).
+# kubectl supports clusters one minor version either side of its own.
+#
+# Detection runs `kubectl version --client`, needs >= the packaged version,
+# and needs the folder on the system PATH.
+url: https://dl.k8s.io/release/stable.txt
+urlRedirects: false
+preDownloadScript: |
+  $tag = ([string](Invoke-RestMethod -Uri $url)).Trim()
+  if ($tag -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected stable Kubernetes release '$tag'." }
+  $version = $Matches['ver']
+  $url = "https://dl.k8s.io/release/$tag/bin/windows/amd64/kubectl.exe"
+  $checksumUrl = "$url.sha256"
+  $fileName = 'kubectl.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -ChecksumUrl $checksumUrl -File $fileName
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name kubectl
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name kubectl
+iconFile: Kubectl.png
+id: Kubectl
+displayName: kubectl
+publisher: The Kubernetes Authors
+categories: ["development & design"]
+description: kubectl is the command-line tool for running commands against Kubernetes clusters. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\kubectl\kubectl.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $exe version --client 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^Client Version: v(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "kubectl $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

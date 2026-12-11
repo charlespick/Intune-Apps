@@ -1,0 +1,72 @@
+# Discord, x64, per user (Squirrel, %LocalAppData%\Discord). From the engine's
+# Recipes/discord.yaml, changed like Fork: Discord updates itself, so detection
+# accepts any installed version, supersedence and auto-update are off, and the
+# install never reruns setup over an existing install. Setup returns before the
+# install finishes, so the script waits for the HKCU uninstall entry.
+url: https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64
+urlRedirects: true
+fileName: DiscordSetup.exe
+preDownloadScript: |
+  if ($url -notmatch '/win/x64/(?<ver>\d+\.\d+\.\d+)/DiscordSetup\.exe$') {
+      throw "Could not read the Discord version from the download URL '$url'."
+  }
+  $version = $matches['ver']
+postDownloadScript: |
+  $discordSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($discordSignature.Status -ne 'Valid' -or $discordSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Discord Inc.') {
+      throw "$fileName is not validly signed by Discord Inc. ($($discordSignature.Status), $($discordSignature.SignerCertificate.Subject))."
+  }
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $setup = Join-Path $PSScriptRoot '<filename>'
+  $updater = Join-Path $env:LOCALAPPDATA 'Discord\Update.exe'
+  $arp = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Discord'
+
+  if (Test-Path -LiteralPath $updater) {
+      Write-Output 'Discord is already installed.'
+      exit 0
+  }
+
+  Write-Output 'Installing Discord <version>.'
+  $process = Start-Process -FilePath $setup -ArgumentList '-s' -PassThru
+  $null = $process.Handle
+  $process.WaitForExit()
+  if ($process.ExitCode -ne 0) { throw "$setup exited with $($process.ExitCode)." }
+
+  $deadline = (Get-Date).AddMinutes(5)
+  while (-not ((Test-Path -LiteralPath $updater) -and (Test-Path -LiteralPath $arp))) {
+      if ((Get-Date) -gt $deadline) { throw 'Discord setup exited, but the install did not finish within 5 minutes.' }
+      Start-Sleep -Seconds 5
+  }
+  exit 0
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $updater = Join-Path $env:LOCALAPPDATA 'Discord\Update.exe'
+  if (Test-Path -LiteralPath $updater) {
+      $process = Start-Process -FilePath $updater -ArgumentList '--uninstall -s' -PassThru
+      $null = $process.Handle
+      $process.WaitForExit()
+      if ($process.ExitCode -ne 0) { throw "Discord uninstall exited with $($process.ExitCode)." }
+  }
+  exit 0
+iconFile: Discord.png
+id: Discord
+displayName: Discord
+publisher: Discord Inc.
+categories: ["collaboration & social"]
+description: Discord is a voice, video and text chat app for communities and friends.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $updater = Join-Path $env:LOCALAPPDATA 'Discord\Update.exe'
+  $arp = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Discord' -ErrorAction SilentlyContinue
+  if ((Test-Path -LiteralPath $updater) -and $arp) {
+      Write-Output "Detected: Discord $($arp.DisplayVersion)"
+      exit 0
+  }
+  exit 1
+supersedence: false
+autoUpdateOnAssignment: false
+architecture: x64
+installExperience: user
+restartBehavior: suppress

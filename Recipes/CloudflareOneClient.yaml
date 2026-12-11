@@ -1,0 +1,34 @@
+# Cloudflare One Client (WARP), Windows MSI. From the engine's
+# Recipes/cloudflareoneclient.yaml, with these changes:
+#   - Release "API": downloads.cloudflareclient.com/v1/download/windows/ga 302s
+#     to .../windows/version/<version>. The version is the last path segment and
+#     is the same 4-part string as "Cloudflare WARP.exe"'s file version.
+#   - Detection is that exe's file version, >= the packaged version, instead of
+#     the MSI product code. The ARP DisplayVersion drops the century (26.6.x),
+#     so the exe is the reliable source. Each new release raises the bar and
+#     devices below it are updated; ">=" keeps a newer device reported as installed.
+#   - Install properties (https://developers.cloudflare.com/cloudflare-one/team-and-resources/devices/cloudflare-one-client/deployment/mdm-deployment/):
+#       ORGANIZATION  pre-binds the Zero Trust organization "makerland"
+#       ONBOARDING    false hides the onboarding screens
+#       SERVICE_MODE  warp = full WARP mode
+url: https://downloads.cloudflareclient.com/v1/download/windows/ga
+urlRedirects: true
+preDownloadScript: |
+  $version = ($url -split '/' | Select-Object -Last 1)
+  $fileDetectionVersion = $version
+installScript: msiexec /i <filename> /qn /norestart ORGANIZATION="makerland" ONBOARDING="false" SERVICE_MODE="warp"
+uninstallScript: msiexec /x <productcode> /qn /norestart
+fileName: CloudflareWarp.msi
+iconFile: CloudflareOneClient.png
+id: CloudflareOneClient
+displayName: Cloudflare One Client
+publisher: Cloudflare, Inc.
+categories: ["computer management"]
+description: Access Makerland internal resources and browse securely, anywhere.
+fileType: msi
+detectionType: file
+fileDetectionPath: 'C:\Program Files\Cloudflare\Cloudflare WARP'
+fileDetectionName: Cloudflare WARP.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
+architecture: AllWithARM64

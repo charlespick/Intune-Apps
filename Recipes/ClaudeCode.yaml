@@ -1,0 +1,81 @@
+# Claude Code, Anthropic's command-line coding agent, native Windows build,
+# win32-x64. Not an engine recipe.
+#
+# A single executable. The package is claude.exe plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\Claude Code and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the
+# download against the release manifest's SHA-256 and Anthropic's
+# Authenticode signature. The source and manifest SHA-256 are what Anthropic's
+# install.ps1 (claude.ai/install.ps1) uses; the signature check is extra.
+#
+# Tracks the stable channel (downloads.claude.ai/claude-code-releases/stable),
+# which runs about a week behind latest and skips releases with major
+# regressions.
+#
+# Updates come from Intune, not Claude Code. Its built-in updater, run from
+# here, installs a second copy per user under %USERPROFILE%\.local (tested
+# with `claude update`), which users would then run unmanaged. The install
+# sets the machine variable DISABLE_AUTOUPDATER=1 to stop it. Running from
+# here, `claude doctor` and the updater would also warn that the install is
+# not the native one in ~/.local/bin, so it sets DISABLE_INSTALLATION_CHECKS=1
+# too. That one is not in Anthropic's docs; claude.exe 2.1.285 reads it from
+# the environment to skip those checks. Uninstall removes both. Users see
+# them in programs started after they next sign in.
+#
+# Git for Windows is recommended but optional: without it Claude Code uses
+# PowerShell. Sign-in and other policy (managed settings) are not set here.
+#
+# Detection reads claude.exe's file version rather than running it, so it
+# leaves nothing in SYSTEM's profile. It needs >= the packaged version, the
+# folder on the system PATH and both variables set.
+url: https://downloads.claude.ai/claude-code-releases/stable
+urlRedirects: false
+preDownloadScript: |
+  $base = 'https://downloads.claude.ai/claude-code-releases'
+  $version = ([string](Invoke-RestMethod -Uri $url)).Trim()
+  if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Unexpected stable Claude Code release '$version'." }
+  $manifest = Invoke-RestMethod -Uri "$base/$version/manifest.json"
+  if ($manifest.version -ne $version) { throw "The Claude Code $version manifest is for '$($manifest.version)'." }
+  $sha256 = [string]$manifest.platforms.'win32-x64'.checksum
+  if ($sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw "No win32-x64 SHA-256 in the Claude Code $version manifest." }
+  $url = "$base/$version/win32-x64/claude.exe"
+  $fileName = 'claude.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -Sha256 $sha256 -File $fileName -Signer 'Anthropic, PBC'
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name "Claude Code" -SetValue DISABLE_AUTOUPDATER=1,DISABLE_INSTALLATION_CHECKS=1
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name "Claude Code" -SetValue DISABLE_AUTOUPDATER=1,DISABLE_INSTALLATION_CHECKS=1
+iconFile: ClaudeCode.png
+id: ClaudeCode
+displayName: Claude Code
+publisher: Anthropic, PBC
+categories: ["development & design"]
+description: |
+    Claude Code is Anthropic's agentic coding tool for the terminal. Run `claude` in a project folder to get started. Relaunch your terminal after installation to use it.
+
+    For the best experience, also install "Git for Windows" from Company Portal.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\Claude Code\claude.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $info = (Get-Item -LiteralPath $exe).VersionInfo
+  $found = [version]::new($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart)
+  if ($found -lt $expected) { Write-Output 'Not Detected'; exit 1 }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+  foreach ($name in 'DISABLE_AUTOUPDATER', 'DISABLE_INSTALLATION_CHECKS') {
+      if ([string]$key.GetValue($name, '') -ne '1') { Write-Output 'Not Detected'; exit 1 }
+  }
+
+  Write-Output "Claude Code $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

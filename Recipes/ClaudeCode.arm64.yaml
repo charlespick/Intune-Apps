@@ -1,0 +1,15 @@
+# Claude Code for ARM64 devices: ClaudeCode.yaml with the ARM64 download.
+base: ClaudeCode
+preDownloadScript: |
+  $base = 'https://downloads.claude.ai/claude-code-releases'
+  $version = ([string](Invoke-RestMethod -Uri $url)).Trim()
+  if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw "Unexpected stable Claude Code release '$version'." }
+  $manifest = Invoke-RestMethod -Uri "$base/$version/manifest.json"
+  if ($manifest.version -ne $version) { throw "The Claude Code $version manifest is for '$($manifest.version)'." }
+  $sha256 = [string]$manifest.platforms.'win32-arm64'.checksum
+  if ($sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw "No win32-arm64 SHA-256 in the Claude Code $version manifest." }
+  $url = "$base/$version/win32-arm64/claude.exe"
+  $fileName = 'claude.exe'
+id: ClaudeCode.arm64
+displayName: Claude Code (ARM64)
+architecture: arm64

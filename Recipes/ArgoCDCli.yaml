@@ -1,0 +1,57 @@
+# Argo CD CLI, windows-amd64. Not an engine recipe.
+#
+# A single executable. The package is argocd.exe (the release's
+# argocd-windows-amd64.exe, renamed) plus
+# Scripts/Packaged/Invoke-PackagedTool.ps1, which installs it to
+# C:\Program Files\Makerland Packaged\argocd and puts that folder first on
+# the system PATH. Save-PackagedTool.ps1 builds the package and checks the download
+# against the release's cli_checksums.txt.
+#
+# Detection runs `argocd version --client --short`, needs >= the packaged
+# version, and needs the folder on the system PATH.
+url: https://api.github.com/repos/argoproj/argo-cd/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $release = Invoke-YardstickGitHubApi $url
+  if ($release.tag_name -notmatch '^v(?<ver>[0-9]+\.[0-9]+\.[0-9]+)$') { throw "Unexpected Argo CD release '$($release.tag_name)'." }
+  $version = $Matches['ver']
+  $asset = $release.assets | Where-Object name -eq 'argocd-windows-amd64.exe' | Select-Object -First 1
+  $sums = $release.assets | Where-Object name -eq 'cli_checksums.txt' | Select-Object -First 1
+  if (-not $asset -or -not $sums) { throw "Argo CD $($release.tag_name) has no Windows CLI and checksums." }
+  $url = [string]$asset.browser_download_url
+  $checksumUrl = [string]$sums.browser_download_url
+  $fileName = 'argocd.exe'
+downloadScript: |
+  & "$Scripts\Packaged\Save-PackagedTool.ps1" -Url $url -ChecksumUrl $checksumUrl -File $fileName
+installScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Install -Name argocd
+uninstallScript: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Invoke-PackagedTool.ps1 -Action Uninstall -Name argocd
+iconFile: ArgoCDCli.png
+id: ArgoCDCli
+displayName: Argo CD CLI
+publisher: Argo Project
+categories: ["development & design"]
+description: The Argo CD CLI is a command-line tool for managing Argo CD applications and clusters. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $exe = Join-Path $env:ProgramW6432 'Makerland Packaged\argocd\argocd.exe'
+  if (-not (Test-Path -LiteralPath $exe)) { Write-Output 'Not Detected'; exit 1 }
+
+  $output = & $exe version --client --short 2>&1 | Out-String
+  $found = $null
+  if ($output -notmatch '(?m)^argocd: v(\d+\.\d+\.\d+)' -or -not [version]::TryParse($Matches[1], [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $dir = Split-Path -Parent $exe
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $dir })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "argocd $found"
+  exit 0
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress
