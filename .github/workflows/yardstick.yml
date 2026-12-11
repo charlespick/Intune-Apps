@@ -1,0 +1,60 @@
+name: Package and publish
+
+on:
+  push:
+    branches: [main]
+    paths: [Recipes/**, Icons/**, Scripts/**, preferences.yaml]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: yardstick
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    # The federated credential's subject is repo:<owner>/<repo>:environment:intune.
+    environment: intune
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ENGINE_REF: v1.2.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: config
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jeffpearson1/Yardstick
+          ref: ${{ env.ENGINE_REF }}
+          path: engine
+          persist-credentials: false
+
+      - name: Prepare engine
+        shell: pwsh
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module powershell-yaml -Scope CurrentUser -Force
+          New-Item -ItemType Directory -Path engine/Local -Force | Out-Null
+          Copy-Item config/preferences.yaml engine/Local/preferences.yaml
+          # Hosted runners share egress IPs, so anonymous GitHub API calls hit the 60/hour limit.
+          Import-Module ./engine/Modules/YardstickCredential.psm1
+          Set-YardstickGitHubToken -Token $env:GH_API_TOKEN
+
+      - name: Run Yardstick
+        shell: pwsh
+        working-directory: engine
+        env:
+          YARDSTICK_TENANT_ID: ${{ secrets.YARDSTICK_TENANT_ID }}
+          YARDSTICK_CLIENT_ID: ${{ secrets.YARDSTICK_CLIENT_ID }}
+        run: ./Yardstick.ps1 -All -NoInteractive -NoEmail

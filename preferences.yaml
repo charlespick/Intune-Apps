@@ -1,0 +1,55 @@
+#####################################
+# YARDSTICK CONFIG
+# Copied to the engine's Local\preferences.yaml by .github/workflows/yardstick.yml.
+# Nothing tenant-specific belongs here: the tenant and client IDs reach Yardstick as
+# YARDSTICK_TENANT_ID / YARDSTICK_CLIENT_ID from the intune environment's secrets.
+#####################################
+
+Recipes: '%GITHUB_WORKSPACE%\config\Recipes'
+Icons: '%GITHUB_WORKSPACE%\config\Icons'
+Scripts: '%GITHUB_WORKSPACE%\config\Scripts'
+
+Buildspace: '%RUNNER_TEMP%\Yardstick\Buildspace'
+Published: '%RUNNER_TEMP%\Yardstick\Published'
+Temp: '%RUNNER_TEMP%\Yardstick\Temp'
+Tools: '%RUNNER_TEMP%\Yardstick\Tools'
+Secrets: '%RUNNER_TEMP%\Yardstick\Secrets'
+
+SoftwareDropbox:
+SoftwareArchive:
+Backup:
+
+syncRecipes: false
+syncSharedContent: false
+
+defaultNumVersionsToKeep: 2
+defaultSupersedence: true
+defaultUninstallPreviousVersion: false
+defaultAutoUpdate: true
+defaultGroupsSkipAutoUpdates: []
+useDetectAnchor: true
+defaultOwner:
+defaultMaximumInstallationTimeInMinutes: 60
+defaultMinOSVersion: W10_22H2
+defaultInstallExperience: system
+defaultRestartBehavior: suppress
+defaultAllowUserUninstall: true
+defaultIs32BitApp: false
+defaultArchitecture: none
+defaultRequiresApproval: false
+defaultDetectionScriptFileExtension: ps1
+defaultDetectionScriptRunAs32Bit: false
+defaultDetectionScriptEnforceSignatureCheck: false
+defaultAllowDependentLinkUpdates: true
+defaultDeadlineDateOffset: 0
+defaultAvailableDateOffset: 0
+defaultScopeTags: []
+defaultDeploymentGroups: []
+
+emailNotificationEnabled: false
+
+dependentLinkUpdateEnabled: true
+dependentLinkUpdateRetryCount: 3
+dependentLinkUpdateRetryDelaySeconds: 5
+dependentLinkUpdateTimeoutSeconds: 60
+dependentApplicationBlocklist: []

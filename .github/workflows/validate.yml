@@ -1,0 +1,59 @@
+name: Validate recipes
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      # Keep in step with yardstick.yml.
+      ENGINE_REF: v1.2.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: config
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jeffpearson1/Yardstick
+          ref: ${{ env.ENGINE_REF }}
+          path: engine
+          persist-credentials: false
+
+      - name: Check engine pins match
+        shell: pwsh
+        run: |
+          $pins = Select-String -Path config/.github/workflows/*.yml -Pattern '^\s*ENGINE_REF:\s*(\S+)' |
+            ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
+          if (@($pins).Count -ne 1) { throw "ENGINE_REF differs between workflows: $($pins -join ', ')" }
+
+      - name: Check recipes
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module powershell-yaml -Scope CurrentUser -Force
+          $failed = @()
+          Get-ChildItem config/Recipes -Recurse -Include *.yaml, *.yml |
+            Where-Object { $_.FullName -notmatch '[\\/]Disabled[\\/]' } |
+            ForEach-Object {
+              $id = $_.BaseName
+              $rel = [IO.Path]::GetRelativePath("$PWD/config", $_.FullName) -replace '\\', '/'
+              try {
+                $recipe = Get-Content $_.FullName -Raw | ConvertFrom-Yaml
+                if ($recipe.id -cne $id) { throw "id '$($recipe.id)' does not match the filename" }
+                & ./engine/Tests/RecipeHarness/Test-RecipeSchema.ps1 -RecipePath $_.FullName `
+                  -RecipesPath config/Recipes -IconsPath config/Icons -NoSync
+                if ($LASTEXITCODE) { throw "schema check exited $LASTEXITCODE" }
+              } catch {
+                Write-Host "::error file=$rel::$id`: $($_.Exception.Message)"
+                $failed += $id
+              }
+            }
+          if ($failed) { throw "$($failed.Count) recipe(s) failed: $($failed -join ', ')" }
