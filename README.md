@@ -3,7 +3,7 @@
 Win32 apps for the Makerland Intune tenant, packaged and published by
 [Yardstick](https://github.com/jeffpearson1/Yardstick). This repo is configuration
 only: one recipe per app in `Recipes/`, its icon in `Icons/`, and `preferences.yaml`.
-The engine is checked out at the tag pinned as `ENGINE_REF` in both workflows.
+The engine is checked out at the commit pinned as `ENGINE_REF` in both workflows, with its tag in a comment.
 
 Nothing here identifies the tenant. The tenant and client IDs live in the `intune`
 environment's secrets, and Yardstick signs in with the job's GitHub OIDC token
@@ -46,4 +46,4 @@ issued to jobs in the `intune` environment, which only `main` may deploy to.
 
 To park a recipe, rename it to `<id>.disabled` or move it into a `Disabled` folder.
 
-To bump the engine, change `ENGINE_REF` in both workflows in one PR.
+To bump the engine, set `ENGINE_REF` to the new tag's commit SHA in both workflows in one PR.

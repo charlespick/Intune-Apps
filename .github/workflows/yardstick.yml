@@ -24,7 +24,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      ENGINE_REF: v1.2.0
+      ENGINE_REF: 5696fbe646dc2a1cda25f43ec345bf8deadbbc0c # v1.2.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
