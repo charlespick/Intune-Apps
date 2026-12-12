@@ -19,14 +19,7 @@ postDownloadScript: |
   $qlMsi = Join-Path (Get-Location).Path $fileName
   $qlFound = (Get-FileHash -LiteralPath $qlMsi -Algorithm SHA256).Hash.ToLowerInvariant()
   if ($qlFound -ne $qlHash) { throw "$fileName SHA-256 is $qlFound, GitHub lists $qlHash." }
-  $installer = New-Object -ComObject WindowsInstaller.Installer
-  $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($qlMsi, 0))
-  $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @("SELECT Value FROM Property WHERE Property = 'ProductVersion'"))
-  $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
-  $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
-  $fileDetectionVersion = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, 1)
-  $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
-  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($database)
+  $fileDetectionVersion = @(Get-MsiProperty -Path $qlMsi -PropertyName ProductVersion) | ForEach-Object { "$_".Trim() } | Where-Object { $_ } | Select-Object -Last 1
   if (-not $fileDetectionVersion.StartsWith($version)) { throw "$fileName ProductVersion is $fileDetectionVersion, expected $version." }
 installScript: msiexec /i "<filename>" ALLUSERS=1 /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
