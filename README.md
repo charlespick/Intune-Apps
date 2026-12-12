@@ -1,54 +1,65 @@
 # Intune-Apps
 
-Win32 apps for the Makerland Intune tenant, packaged and published by
-[Yardstick](https://github.com/jeffpearson1/Yardstick). This repo is configuration
-only: one recipe per app in `Recipes/` and `preferences.yaml`.
+Recipes for packaging Windows apps as Intune Win32 apps with
+[Yardstick](https://github.com/jeffpearson1/Yardstick). Each recipe finds the
+latest release, downloads it, checks it and builds the Intune package, so you can
+drop them into your own Yardstick setup.
 
-Icons are vendor logos, so they aren't in this repo. They live in a private Azure
-blob container (`icons`, flat, named as each recipe's `iconFile`), and the publish
-job downloads them with the same identity Yardstick signs in with.
-The engine is checked out at the commit pinned as `ENGINE_REF` in both workflows, with its tag in a comment.
+Most are developer and admin tools (cloud CLIs, Kubernetes tools, Git and its
+clients, editors, runtimes, RSAT), with ARM64 variants where the vendor ships
+an ARM64 build. See [`Recipes/`](Recipes/) for the full list.
 
-Nothing here identifies the tenant. The tenant and client IDs live in the `intune`
-environment's secrets, and Yardstick signs in with the job's GitHub OIDC token
-(workload identity federation), so no client secret exists.
+## What's different about these recipes
 
-## Workflows
+- **Verified downloads.** Recipes check every download against the publisher's
+  SHA-256, from a checksum file or the GitHub API's asset digest, and check
+  Authenticode signatures where the publisher signs.
+- **Latest release from the source.** Versions come from the vendor's API or
+  release feed, not from scraping a download page where an API exists.
+- **Version-tolerant detection.** Where a recipe's detection compares versions,
+  it accepts the packaged version *or newer*, so a self-updating app isn't flagged
+  as missing after it updates itself.
+- **ARM64 variants.** `<App>.arm64.yaml` uses `base: <App>` and overrides only
+  the download, `id`, `displayName` and `architecture`.
+- **No site-specific settings.** No scope tags, groups or owners. Set those in
+  your own `preferences.yaml` or in Intune.
 
-| Workflow | Runs when | Does |
-|---|---|---|
-| `yardstick.yml` | Push to `main` touching recipes, scripts or preferences; nightly at 06:00 UTC; manually | Runs `Yardstick.ps1 -All -NoInteractive -NoEmail` in the `intune` environment and publishes to the tenant |
-| `validate.yml` | Pull requests to `main` | Runs the engine's recipe schema check and checks both workflows pin the same engine tag. Touches no tenant |
+Each recipe starts with a comment saying what it packages and how. Recipes based
+on one of the engine's own recipes say which one and what changed.
 
-- Merging to `main` publishes. A failed app turns the run red (exit 40) and is
-  annotated by name.
-- Yardstick skips an app whose version is already in Intune, so most nightly runs
-  only check versions.
-- Apps publish unassigned. Assign the first version in Intune; later versions carry
-  assignments and dependencies forward.
-- `displayName` is how Yardstick finds an app's earlier versions. Renaming a
-  published app strands them.
+### Single-executable tools
 
-## Who can publish
+CLIs that ship as one executable (kubectl, Helm, Terraform, step and others)
+don't have an installer. Their recipes use two scripts from
+[`Scripts/Packaged/`](Scripts/Packaged/):
 
-Anything that can get an OIDC token for `repo:<owner>/Intune-Apps:environment:intune`
-can create Win32 apps that run as SYSTEM on assigned devices. That token is only
-issued to jobs in the `intune` environment, which only `main` may deploy to.
+- `Save-PackagedTool.ps1` runs at packaging time. It downloads the release,
+  verifies it, pulls the executable out of the archive and builds the package.
+- `Invoke-PackagedTool.ps1` runs on the device as SYSTEM. It installs the tool to
+  `C:\Program Files\Makerland Packaged\<name>` and puts that folder first on the
+  system PATH. Uninstall reverses both.
 
-- Only `yardstick.yml` uses the `intune` environment, and its job runs no
-  third-party actions.
-- `validate.yml` runs on `pull_request` (never `pull_request_target`) with a
-  read-only token, no environment and no secrets.
+Detection runs the tool's own version command, so it checks the tool really runs,
+not just that a file exists.
 
-## Adding an app
+## Using these recipes
 
-1. Copy a recipe from the engine's `Recipes/` at the pinned tag, or from its
-   `Templates/`. The filename and `id` must match.
-2. Upload the icon to the `icons` container (PNG or JPEG, at most 512x512 and
-   750 KB) before merging. Uploading an icon doesn't start a run.
-3. Open a PR. Validation checks the schema, not icons, and not whether the installer
-   or detection works, so test the install before merging.
+1. Copy the recipes you want into your Yardstick `Recipes` folder. For a
+   single-executable tool, also copy `Scripts/Packaged/` into your `Scripts`
+   folder.
+2. Add an icon for each recipe, named as its `iconFile`. Icons are vendor logos,
+   so they aren't in this repo.
+3. Test the install and detection on a device before you assign the app.
 
-To park a recipe, rename it to `<id>.disabled` or move it into a `Disabled` folder.
+The recipes target the Yardstick version pinned as `ENGINE_REF` in
+[`yardstick.yml`](.github/workflows/yardstick.yml), with its tag in a comment.
 
-To bump the engine, set `ENGINE_REF` to the new tag's commit SHA in both workflows in one PR.
+## My own deployment
+
+I deploy every recipe here to my personal Intune tenant, straight from GitHub
+Actions, so I don't accept pull requests. Fork the repo or copy the recipes you
+want instead.
+
+## License
+
+[MIT](LICENSE).
