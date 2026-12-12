@@ -1,0 +1,96 @@
+# OpenRGB, 64-bit MSI, all users, with its background service. Not an engine
+# recipe. Releases are on Codeberg; release candidates are skipped. The MSI is
+# unsigned and Codeberg records no checksum, so the download is checked against
+# the asset size Codeberg lists and the MSI's own ProductVersion.
+#
+# The service runs OpenRGB as SYSTEM, which reaches RGB RAM and other SMBus
+# devices through PawnIO (PawnIO.yaml, a dependency set in the portal). Home
+# Assistant drives the service over the SDK port, so the install script sets
+# the service's server host to all interfaces (OpenRGB 1.x defaults to
+# 127.0.0.1) and adds the inbound firewall rule. RouterNG source-NATs Home
+# Assistant's connections to this port to 10.3.3.7.
+#
+# No Windows ARM64 build exists, and PawnIO cannot run under emulation.
+url: https://codeberg.org/api/v1/repos/OpenRGB/OpenRGB/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $orRelease = Invoke-RestMethod -Uri $url
+  if ([string]$orRelease.tag_name -notmatch '^release_(?<ver>\d+\.\d+(\.\d+)?)$') { throw "Unexpected OpenRGB release tag '$($orRelease.tag_name)'." }
+  $version = $Matches['ver']
+  $orAsset = @($orRelease.assets | Where-Object { $_.name -match "^OpenRGB_$([regex]::Escape($version))_Windows_64_[0-9a-f]+\.msi$" })
+  if ($orAsset.Count -ne 1) { throw "OpenRGB $version has $($orAsset.Count) 64-bit Windows MSI assets, expected one." }
+  $orSize = [long]$orAsset[0].size
+  $url = [string]$orAsset[0].browser_download_url
+  $fileName = [string]$orAsset[0].name
+postDownloadScript: |
+  $orMsi = Join-Path (Get-Location).Path $fileName
+  $orFound = (Get-Item -LiteralPath $orMsi).Length
+  if ($orFound -ne $orSize) { throw "$fileName is $orFound bytes, Codeberg lists $orSize." }
+  $orProductVersion = @(Get-MsiProperty -Path $orMsi -PropertyName ProductVersion) | ForEach-Object { "$_".Trim() } | Where-Object { $_ } | Select-Object -Last 1
+  if (-not $orProductVersion.StartsWith($version)) { throw "$fileName ProductVersion is $orProductVersion, expected $version." }
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $msi = Join-Path $PSScriptRoot '<filename>'
+  $msiexec = Start-Process -FilePath msiexec.exe -ArgumentList @('/i', "`"$msi`"", 'ADDLOCAL=OpenRGBApplication,OpenRGBRegisterService', '/qn', '/norestart') -Wait -PassThru
+  if ($msiexec.ExitCode -notin 0, 3010) { exit $msiexec.ExitCode }
+
+  Stop-Service -Name OpenRGB -ErrorAction SilentlyContinue
+  $system32 = if ([Environment]::Is64BitProcess) { Join-Path $env:SystemRoot 'System32' } else { Join-Path $env:SystemRoot 'Sysnative' }
+  $configDir = Join-Path $system32 'config\systemprofile\AppData\Roaming\OpenRGB'
+  $configFile = Join-Path $configDir 'OpenRGB.json'
+  New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+  # ConvertFrom-Json in Windows PowerShell rejects OpenRGB.json: its detector names include keys that differ only in case.
+  Add-Type -AssemblyName System.Web.Extensions
+  $json = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+  $json.MaxJsonLength = [int]::MaxValue
+  $settings = if (Test-Path -LiteralPath $configFile) { $json.DeserializeObject([IO.File]::ReadAllText($configFile)) } else { $null }
+  if ($settings -isnot [Collections.Generic.Dictionary[string, object]]) { $settings = [Collections.Generic.Dictionary[string, object]]::new() }
+  if ($settings['Server'] -isnot [Collections.Generic.Dictionary[string, object]]) { $settings['Server'] = [Collections.Generic.Dictionary[string, object]]::new() }
+  $settings['Server']['default_host'] = '0.0.0.0'
+  [IO.File]::WriteAllText($configFile, $json.Serialize($settings), (New-Object Text.UTF8Encoding $false))
+
+  Get-NetFirewallRule -DisplayName 'OpenRGB Server' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  New-NetFirewallRule -Name 'OpenRGB-Server' -DisplayName 'OpenRGB Server' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 6742 -RemoteAddress 10.3.3.7 -Program '%ProgramFiles%\OpenRGB\OpenRGB.exe' -Profile Any | Out-Null
+
+  Start-Service -Name OpenRGB
+  exit $msiexec.ExitCode
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $msiexec = Start-Process -FilePath msiexec.exe -ArgumentList @('/x', '<productcode>', '/qn', '/norestart') -Wait -PassThru
+  Get-NetFirewallRule -DisplayName 'OpenRGB Server' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  exit $msiexec.ExitCode
+iconFile: OpenRGB.png
+id: OpenRGB
+displayName: OpenRGB
+publisher: OpenRGB
+categories: ["other apps"]
+description: OpenRGB controls RGB lighting on motherboards, RAM, graphics cards, peripherals and more from one app, without each vendor's software. Includes the background service and the firewall rule Home Assistant uses to reach it.
+fileType: MSI
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $found = $null
+  $uninstall = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+  foreach ($name in $uninstall.GetSubKeyNames()) {
+      $entry = $uninstall.OpenSubKey($name)
+      $candidate = $null
+      if ($entry.GetValue('DisplayName') -eq 'OpenRGB' -and [version]::TryParse([string]$entry.GetValue('DisplayVersion'), [ref]$candidate) -and $candidate -ge $expected) { $found = $candidate }
+  }
+  if (-not $found) { Write-Output 'Not Detected'; exit 1 }
+
+  $system32 = if ([Environment]::Is64BitProcess) { Join-Path $env:SystemRoot 'System32' } else { Join-Path $env:SystemRoot 'Sysnative' }
+  $configFile = Join-Path $system32 'config\systemprofile\AppData\Roaming\OpenRGB\OpenRGB.json'
+  Add-Type -AssemblyName System.Web.Extensions
+  $json = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+  $json.MaxJsonLength = [int]::MaxValue
+  $settings = if (Test-Path -LiteralPath $configFile) { $json.DeserializeObject([IO.File]::ReadAllText($configFile)) }
+  if (-not $settings -or -not $settings['Server'] -or $settings['Server']['default_host'] -ne '0.0.0.0') { Write-Output 'Not Detected'; exit 1 }
+
+  $rule = Get-NetFirewallRule -Name 'OpenRGB-Server' -ErrorAction SilentlyContinue
+  if (-not $rule -or $rule.Enabled -ne 'True') { Write-Output 'Not Detected'; exit 1 }
+
+  Write-Output "OpenRGB $found"
+  exit 0
+architecture: x64
+installExperience: system
+restartBehavior: suppress

@@ -1,0 +1,46 @@
+# PawnIO, the signed kernel driver OpenRGB uses for SMBus devices such as RGB
+# RAM. Not an engine recipe. The installer must match the SHA-256 GitHub
+# records for the asset and carry namazso's signature. Make this a dependency
+# of OpenRGB ("Automatically install") by hand in the portal.
+url: https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $pwRelease = Invoke-YardstickGitHubApi $url
+  $version = [string]$pwRelease.tag_name -replace '^v', ''
+  if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected PawnIO release tag '$($pwRelease.tag_name)'." }
+  $pwAsset = @($pwRelease.assets | Where-Object name -eq 'PawnIO_setup.exe')
+  if ($pwAsset.Count -ne 1) { throw "PawnIO $version has no PawnIO_setup.exe asset." }
+  if ($pwAsset[0].digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "PawnIO_setup.exe has no SHA-256 digest on GitHub." }
+  $pwHash = $Matches['hash']
+  $url = [string]$pwAsset[0].browser_download_url
+  $fileName = 'PawnIO_setup.exe'
+postDownloadScript: |
+  $pwSetup = Join-Path (Get-Location).Path $fileName
+  $pwFound = (Get-FileHash -LiteralPath $pwSetup -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($pwFound -ne $pwHash) { throw "$fileName SHA-256 is $pwFound, GitHub lists $pwHash." }
+  $pwSignature = Get-AuthenticodeSignature -LiteralPath $pwSetup
+  $pwSigner = if ($pwSignature.SignerCertificate) { $pwSignature.SignerCertificate.GetNameInfo('SimpleName', $false) }
+  if ($pwSignature.Status -ne 'Valid' -or $pwSigner -ne 'namazso.eu') { throw "$fileName is not validly signed by namazso.eu ($($pwSignature.Status), '$pwSigner')." }
+installScript: '"<filename>" -install -silent'
+uninstallScript: '"%ProgramFiles%\PawnIO\uninstall.exe" -uninstall -silent'
+iconFile: PawnIO.png
+id: PawnIO
+displayName: PawnIO
+publisher: namazso
+categories: ["other apps"]
+description: PawnIO is a signed driver that lets hardware tools such as OpenRGB reach SMBus devices like RGB memory.
+fileType: EXE
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO')
+  $found = $null
+  if ($key -and [version]::TryParse([string]$key.GetValue('DisplayVersion'), [ref]$found) -and $found -ge $expected -and (Get-Service -Name PawnIO -ErrorAction SilentlyContinue)) {
+      Write-Output "PawnIO $found"
+      exit 0
+  }
+  Write-Output 'Not Detected'
+  exit 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

@@ -1,0 +1,105 @@
+# Google Cloud CLI (gcloud, gsutil, bq), all users. Not an engine recipe.
+#
+# The package is Google's versioned Windows archive, which carries its own
+# Python, so the device needs nothing else. The install script extracts it to
+# C:\Program Files\Google\Cloud SDK\google-cloud-sdk, turns off the CLI's own
+# update check and adds its bin folder to the system PATH.
+#
+# Google's Windows ARM archive lags the x64 one and has no bundled Python, so
+# ARM64 devices run this one under emulation.
+url: https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json
+urlRedirects: false
+preDownloadScript: |
+  $version = [string](Invoke-RestMethod -Uri $url).version
+  if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected Google Cloud CLI version '$version'." }
+  $fileName = "google-cloud-cli-$version-windows-x86_64.zip"
+  $url = "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/$fileName"
+postDownloadScript: |
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $gcZip = [IO.Compression.ZipFile]::OpenRead((Join-Path (Get-Location).Path $fileName))
+  try {
+      if (@($gcZip.Entries | Where-Object { -not $_.FullName.StartsWith('google-cloud-sdk/') }).Count) { throw "$fileName has entries outside google-cloud-sdk/." }
+      if (-not ($gcZip.Entries | Where-Object FullName -like 'google-cloud-sdk/platform/bundledpython/python.exe')) { throw "$fileName has no bundled Python." }
+      $gcReader = [IO.StreamReader]::new(($gcZip.Entries | Where-Object FullName -eq 'google-cloud-sdk/VERSION').Open())
+      $gcVersion = $gcReader.ReadToEnd().Trim()
+      $gcReader.Dispose()
+  } finally {
+      $gcZip.Dispose()
+  }
+  if ($gcVersion -ne $version) { throw "$fileName contains Google Cloud CLI $gcVersion, expected $version." }
+powerShellInstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $root = Join-Path $env:ProgramW6432 'Google\Cloud SDK'
+  $sdk = Join-Path $root 'google-cloud-sdk'
+  $bin = Join-Path $sdk 'bin'
+
+  New-Item -ItemType Directory -Path $root -Force | Out-Null
+  $stage = Join-Path $root "staging-$([guid]::NewGuid())"
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $PSScriptRoot '<filename>'), $stage)
+  Add-Content -LiteralPath (Join-Path $stage 'google-cloud-sdk\properties') -Value "`r`n[component_manager]`r`ndisable_update_check = True"
+
+  # A running gcloud holds files open; the rename then fails and Intune retries later.
+  $old = $null
+  if (Test-Path -LiteralPath $sdk) {
+      $old = "$sdk.old-$([guid]::NewGuid())"
+      Rename-Item -LiteralPath $sdk -NewName (Split-Path -Leaf $old)
+  }
+  Move-Item -LiteralPath (Join-Path $stage 'google-cloud-sdk') -Destination $sdk
+  Remove-Item -LiteralPath $stage -Recurse -Force
+  if ($old) { Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue }
+
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
+  $entries = @(([string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')) -split ';' | Where-Object { $_.Trim() })
+  if (-not ($entries | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $bin })) {
+      $key.SetValue('Path', (($entries + $bin) -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString)
+  }
+  $key.Close()
+  exit 0
+powerShellUninstallScript: |
+  $ErrorActionPreference = 'Stop'
+  $root = Join-Path $env:ProgramW6432 'Google\Cloud SDK'
+  $sdk = Join-Path $root 'google-cloud-sdk'
+  $bin = Join-Path $sdk 'bin'
+
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)
+  $entries = @(([string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')) -split ';' | Where-Object { $_.Trim() })
+  $kept = @($entries | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -ne $bin })
+  if ($kept.Count -ne $entries.Count) { $key.SetValue('Path', ($kept -join ';'), [Microsoft.Win32.RegistryValueKind]::ExpandString) }
+  $key.Close()
+
+  if (Test-Path -LiteralPath $sdk) {
+      $old = "$sdk.old-$([guid]::NewGuid())"
+      Rename-Item -LiteralPath $sdk -NewName (Split-Path -Leaf $old)
+      Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  if (-not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)) { Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }
+  exit 0
+iconFile: GoogleCloudCLI.png
+id: GoogleCloudCLI
+displayName: Google Cloud CLI
+publisher: Google LLC
+categories: ["development & design"]
+description: The Google Cloud CLI (gcloud, gsutil and bq) manages Google Cloud resources from the command line. Relaunch your terminal after installation to use it.
+detectionType: script
+detectionScript: |
+  $expected = [version]'<version>'
+  $sdk = Join-Path $env:ProgramW6432 'Google\Cloud SDK\google-cloud-sdk'
+  $versionFile = Join-Path $sdk 'VERSION'
+  $found = $null
+  if (-not (Test-Path -LiteralPath $versionFile) -or -not [version]::TryParse((Get-Content -LiteralPath $versionFile -Raw).Trim(), [ref]$found) -or $found -lt $expected) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  $bin = Join-Path $sdk 'bin'
+  $key = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64').OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment')
+  $path = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+  if (-not ($path -split ';' | Where-Object { [Environment]::ExpandEnvironmentVariables($_.Trim().Trim('"')).TrimEnd('\') -eq $bin })) {
+      Write-Output 'Not Detected'; exit 1
+  }
+
+  Write-Output "Google Cloud CLI $found"
+  exit 0
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress
