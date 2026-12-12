@@ -25,6 +25,8 @@ jobs:
       id-token: write
     env:
       ENGINE_REF: 5696fbe646dc2a1cda25f43ec345bf8deadbbc0c # v1.2.0
+      PSYAML_VERSION: 0.4.12
+      PSYAML_SHA256: D4602BC7A4A093766520422D53CA8B09ACDE162286FAE11E2EE6C8EDFEA07810
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,8 +45,15 @@ jobs:
         env:
           GH_API_TOKEN: ${{ github.token }}
         run: |
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module powershell-yaml -Scope CurrentUser -Force
+          $ErrorActionPreference = 'Stop'
+          $nupkg = Join-Path $env:RUNNER_TEMP "powershell-yaml.$env:PSYAML_VERSION.nupkg"
+          Invoke-WebRequest "https://www.powershellgallery.com/api/v2/package/powershell-yaml/$env:PSYAML_VERSION" -OutFile $nupkg
+          $hash = (Get-FileHash -LiteralPath $nupkg -Algorithm SHA256).Hash
+          if ($hash -ne $env:PSYAML_SHA256) { throw "powershell-yaml $env:PSYAML_VERSION has SHA-256 $hash, expected $env:PSYAML_SHA256." }
+          $modules = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\Modules'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory($nupkg, (Join-Path $modules "powershell-yaml\$env:PSYAML_VERSION"))
+          Import-Module powershell-yaml -RequiredVersion $env:PSYAML_VERSION
           New-Item -ItemType Directory -Path engine/Local -Force | Out-Null
           Copy-Item config/preferences.yaml engine/Local/preferences.yaml
           # Hosted runners share egress IPs, so anonymous GitHub API calls hit the 60/hour limit.
