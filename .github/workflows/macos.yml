@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 120
     # Same federated credential as yardstick.yml: repo:<owner>/<repo>:environment:intune.
     environment: intune
