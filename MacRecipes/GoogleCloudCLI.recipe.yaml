@@ -1,6 +1,7 @@
-# Google Cloud CLI (gcloud, gsutil, bq). Google's current darwin-arm archive,
-# checked against the SHA-256 on Google's install page, unpacked to
-# /usr/local/google-cloud-sdk with launchers in /usr/local/bin. The release
+# Google Cloud CLI (gcloud, gsutil, bq and the Docker and Git credential
+# helpers). Google's current darwin-arm archive, checked against the SHA-256 on
+# Google's install page, unpacked to /usr/local/google-cloud-sdk with launchers
+# in /usr/local/bin. The release
 # feed's version decides whether to build; the archive's VERSION file is what
 # gets packaged.
 #
@@ -104,6 +105,22 @@ Process:
         #!/bin/sh
         export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
         exec /usr/local/google-cloud-sdk/bin/bq "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/docker-credential-gcloud"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/docker-credential-gcloud "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/git-credential-gcloud.sh"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/git-credential-gcloud.sh "$@"
   - Processor: PkgCreator
     Arguments:
       pkg_request:
