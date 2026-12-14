@@ -1,4 +1,5 @@
-# Lens, the disk image named in Mirantis's update feed.
+# Lens, the disk image named in Mirantis's update feed. The app goes into an
+# installer package for Intune.
 Description: Packages Lens for Intune.
 Identifier: com.github.charlespick.intune-apps.Lens
 MinimumVersion: "2.3"
@@ -21,9 +22,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Lens.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Lens
       description: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
       publisher: Mirantis, Inc.

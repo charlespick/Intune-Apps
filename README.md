@@ -70,8 +70,10 @@ run every recipe as a dry run that stops before the upload.
 - **Verified downloads.** Every recipe checks the publisher's Developer ID
   signature (pinned to its Team ID), the publisher's SHA-256, or both. GitHub
   release assets are checked against the digest the GitHub API records.
-- **Apps and installers as shipped.** A vendor's DMG or signed PKG goes to
-  Intune unchanged; apps that ship as a zip are put in a DMG. Apps whose own
+- **Everything as a package.** A vendor's signed PKG goes to Intune unchanged.
+  Apps that ship in a DMG or zip are put, untouched and still signed by the
+  vendor, in a package that installs them to `/Applications`, so Intune updates
+  them even where they're only Available. Apps whose own
   updater runs as root, so it works without admin rights, are detected without
   a version; every other app is detected by version and kept current by Intune.
 - **CLIs as packages.** Tools that ship as a bare executable or archive are

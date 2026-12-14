@@ -1,6 +1,6 @@
 # Bitwarden desktop, the universal disk image from the desktop-v* releases of
 # bitwarden/clients, checked against GitHub's recorded SHA-256 and Bitwarden's
-# signature.
+# signature. The app goes into an installer package for Intune.
 Description: Packages Bitwarden for Intune.
 Identifier: com.github.charlespick.intune-apps.Bitwarden
 MinimumVersion: "2.3"
@@ -26,9 +26,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Bitwarden.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Bitwarden
       description: Bitwarden is an open-source password manager.
       publisher: Bitwarden Inc.

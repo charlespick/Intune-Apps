@@ -1,5 +1,6 @@
 # Rancher Desktop, the aarch64 disk image from the project's GitHub releases,
-# checked against GitHub's recorded SHA-256 and SUSE's signature.
+# checked against GitHub's recorded SHA-256 and SUSE's signature. The app goes
+# into an installer package for Intune.
 Description: Packages Rancher Desktop for Intune.
 Identifier: com.github.charlespick.intune-apps.RancherDesktop
 MinimumVersion: "2.3"
@@ -24,9 +25,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Rancher Desktop.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Rancher Desktop
       description: Rancher Desktop runs Kubernetes and container management on the desktop.
       publisher: SUSE

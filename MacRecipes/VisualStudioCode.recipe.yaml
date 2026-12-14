@@ -1,5 +1,6 @@
 # Visual Studio Code, arm64 disk image. Microsoft's update API gives the
-# download URL and its SHA-256.
+# download URL and its SHA-256. The app goes into an installer package for
+# Intune.
 Description: Packages Visual Studio Code for Intune.
 Identifier: com.github.charlespick.intune-apps.VisualStudioCode
 MinimumVersion: "2.3"
@@ -25,9 +26,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Visual Studio Code.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Visual Studio Code
       description: Visual Studio Code is a free source code editor from Microsoft.
       publisher: Microsoft

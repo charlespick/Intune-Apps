@@ -1,4 +1,5 @@
-# Discord, the vendor's signed universal disk image.
+# Discord, the vendor's signed universal disk image. The app goes into an
+# installer package for Intune.
 Description: Packages Discord for Intune.
 Identifier: com.github.charlespick.intune-apps.Discord
 MinimumVersion: "2.3"
@@ -17,9 +18,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Discord.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Discord
       description: Discord is a voice, video and text chat app for communities and friends.
       publisher: Discord Inc.

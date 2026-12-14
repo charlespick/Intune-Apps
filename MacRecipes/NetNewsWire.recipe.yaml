@@ -1,5 +1,5 @@
-# NetNewsWire, from its Sparkle update feed. The zip's app goes into a disk
-# image for Intune.
+# NetNewsWire, from its Sparkle update feed. The zip's app goes into an
+# installer package for Intune.
 Description: Packages NetNewsWire for Intune.
 Identifier: com.github.charlespick.intune-apps.NetNewsWire
 MinimumVersion: "2.3"
@@ -22,16 +22,18 @@ Process:
     Arguments:
       input_path: "%RECIPE_CACHE_DIR%/unpacked/NetNewsWire.app"
       requirement: identifier "com.ranchero.NetNewsWire-Evergreen" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "M8L2WTLA8W"
-  - Processor: DmgCreator
+  - Processor: PlistReader
     Arguments:
-      dmg_root: "%RECIPE_CACHE_DIR%/unpacked"
-      dmg_path: "%RECIPE_CACHE_DIR%/%NAME%.dmg"
-  - Processor: AppDmgVersioner
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/NetNewsWire.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
+  - Processor: AppPkgCreator
     Arguments:
-      dmg_path: "%dmg_path%"
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/NetNewsWire.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%dmg_path%"
+      app_file: "%pkg_path%"
       displayname: NetNewsWire
       description: NetNewsWire is a free and open-source RSS reader.
       publisher: Brent Simmons

@@ -1,4 +1,5 @@
-# Signal Desktop, the universal disk image named in Signal's update feed.
+# Signal Desktop, the universal disk image named in Signal's update feed. The
+# app goes into an installer package for Intune.
 Description: Packages Signal Desktop for Intune.
 Identifier: com.github.charlespick.intune-apps.Signal
 MinimumVersion: "2.3"
@@ -21,9 +22,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Signal.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: Signal
       description: Signal is a private messenger for text, voice and video.
       publisher: Signal Messenger, LLC

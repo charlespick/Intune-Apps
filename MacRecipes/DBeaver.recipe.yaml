@@ -1,6 +1,6 @@
-# DBeaver Community, the aarch64 disk image from the project's GitHub
-# releases, checked against GitHub's recorded SHA-256 and DBeaver's signature.
-# DBeaver only offers updates, so Intune installs each new version.
+# DBeaver Community, the aarch64 disk image from the project's GitHub releases,
+# checked against GitHub's recorded SHA-256 and DBeaver's signature. The app
+# goes into an installer package for Intune.
 Description: Packages DBeaver Community for Intune.
 Identifier: com.github.charlespick.intune-apps.DBeaver
 MinimumVersion: "2.3"
@@ -26,9 +26,12 @@ Process:
   - Processor: AppDmgVersioner
     Arguments:
       dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/DBeaver.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%pathname%"
+      app_file: "%pkg_path%"
       displayname: DBeaver
       description: DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.
       publisher: DBeaver Corp

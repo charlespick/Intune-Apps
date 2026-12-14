@@ -1,5 +1,5 @@
-# Cyberduck, from its Sparkle update feed. The zip's app goes into a disk image
-# for Intune.
+# Cyberduck, from its Sparkle update feed. The zip's app goes into an installer
+# package for Intune.
 Description: Packages Cyberduck for Intune.
 Identifier: com.github.charlespick.intune-apps.Cyberduck
 MinimumVersion: "2.3"
@@ -22,16 +22,18 @@ Process:
     Arguments:
       input_path: "%RECIPE_CACHE_DIR%/unpacked/Cyberduck.app"
       requirement: identifier "ch.sudo.cyberduck" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "G69SCX94XU"
-  - Processor: DmgCreator
+  - Processor: PlistReader
     Arguments:
-      dmg_root: "%RECIPE_CACHE_DIR%/unpacked"
-      dmg_path: "%RECIPE_CACHE_DIR%/%NAME%.dmg"
-  - Processor: AppDmgVersioner
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/Cyberduck.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
+  - Processor: AppPkgCreator
     Arguments:
-      dmg_path: "%dmg_path%"
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/Cyberduck.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
-      app_file: "%dmg_path%"
+      app_file: "%pkg_path%"
       displayname: Cyberduck
       description: Cyberduck is a libre server and cloud storage browser for FTP, SFTP, WebDAV, Amazon S3, OpenStack Swift, Backblaze B2, Azure, and other services.
       publisher: iterate GmbH
