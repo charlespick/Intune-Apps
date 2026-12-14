@@ -1,6 +1,5 @@
 # Rancher Desktop, the aarch64 disk image from the project's GitHub releases,
-# checked against GitHub's recorded SHA-256 and SUSE's signature. Rancher
-# Desktop updates itself, so detection ignores the version.
+# checked against GitHub's recorded SHA-256 and SUSE's signature.
 Description: Packages Rancher Desktop for Intune.
 Identifier: com.github.charlespick.intune-apps.RancherDesktop
 MinimumVersion: "2.3"
@@ -36,4 +35,3 @@ Process:
       icon: "%ICONS_DIR%/RancherDesktop.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

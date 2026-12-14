@@ -1,5 +1,5 @@
 # Postman, the arm64 zip from Postman's download endpoint. The app goes into a
-# disk image for Intune. Postman updates itself, so detection ignores the version.
+# disk image for Intune.
 Description: Packages Postman for Intune.
 Identifier: com.github.charlespick.intune-apps.Postman
 MinimumVersion: "2.3"
@@ -39,4 +39,3 @@ Process:
       icon: "%ICONS_DIR%/Postman.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

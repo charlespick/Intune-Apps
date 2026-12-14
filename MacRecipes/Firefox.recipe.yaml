@@ -1,5 +1,4 @@
 # Mozilla Firefox, Mozilla's signed installer package (en-US, universal).
-# Firefox updates itself, so detection ignores the version.
 Description: Packages Mozilla Firefox for Intune.
 Identifier: com.github.charlespick.intune-apps.Firefox
 MinimumVersion: "2.3"
@@ -40,4 +39,3 @@ Process:
       icon: "%ICONS_DIR%/Firefox.png"
       bundleId: org.mozilla.firefox
       bundleVersion: "%version%"
-      ignore_version_detection: true

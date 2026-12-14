@@ -1,5 +1,6 @@
-# Google Chrome, Google's signed universal installer package. Chrome updates
-# itself, so detection ignores the version.
+# Google Chrome, Google's signed universal installer package. Google's
+# system-wide updater keeps it current without admin rights, so detection
+# ignores the version.
 Description: Packages Google Chrome for Intune.
 Identifier: com.github.charlespick.intune-apps.GoogleChrome
 MinimumVersion: "2.3"

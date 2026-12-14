@@ -1,7 +1,6 @@
 # RealVNC Connect Viewer, RealVNC's signed universal installer package from its
 # fixed "Latest" link. The package installs no app bundle with a fixed name, so
-# detection is by its package receipt. The viewer updates itself, so detection
-# ignores the version.
+# detection is by its package receipt.
 Description: Packages RealVNC Viewer for Intune.
 Identifier: com.github.charlespick.intune-apps.RealVNCViewer
 MinimumVersion: "2.3"
@@ -42,4 +41,3 @@ Process:
       icon: "%ICONS_DIR%/RealVNCViewer.png"
       bundleId: com.realvnc.rvncconnect.viewer.1
       bundleVersion: "%version%"
-      ignore_version_detection: true

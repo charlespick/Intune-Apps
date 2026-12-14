@@ -1,5 +1,4 @@
-# Lens, the disk image named in Mirantis's update feed. Lens updates itself,
-# so detection ignores the version.
+# Lens, the disk image named in Mirantis's update feed.
 Description: Packages Lens for Intune.
 Identifier: com.github.charlespick.intune-apps.Lens
 MinimumVersion: "2.3"
@@ -34,4 +33,3 @@ Process:
       icon: "%ICONS_DIR%/MirantisLens.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

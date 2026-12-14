@@ -71,9 +71,9 @@ run every recipe as a dry run that stops before the upload.
   signature (pinned to its Team ID), the publisher's SHA-256, or both. GitHub
   release assets are checked against the digest the GitHub API records.
 - **Apps and installers as shipped.** A vendor's DMG or signed PKG goes to
-  Intune unchanged; apps that ship as a zip are put in a DMG. Apps that update
-  themselves are detected without a version, so an update doesn't make Intune
-  reinstall the old one.
+  Intune unchanged; apps that ship as a zip are put in a DMG. Apps whose own
+  updater runs as root, so it works without admin rights, are detected without
+  a version; every other app is detected by version and kept current by Intune.
 - **CLIs as packages.** Tools that ship as a bare executable or archive are
   built into a package that installs them to `/usr/local/bin`. The Azure CLI and
   the Google Cloud CLI ship as their vendors' archives with no Python, so each

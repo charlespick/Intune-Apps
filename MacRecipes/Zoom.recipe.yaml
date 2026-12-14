@@ -1,5 +1,4 @@
-# Zoom Workplace, Zoom's signed IT installer package. Zoom updates itself, so
-# detection ignores the version.
+# Zoom Workplace, Zoom's signed IT installer package.
 Description: Packages Zoom Workplace for Intune.
 Identifier: com.github.charlespick.intune-apps.Zoom
 MinimumVersion: "2.3"
@@ -40,4 +39,3 @@ Process:
       icon: "%ICONS_DIR%/Zoom.png"
       bundleId: us.zoom.xos
       bundleVersion: "%version%"
-      ignore_version_detection: true

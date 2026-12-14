@@ -1,5 +1,4 @@
 # Signal Desktop, the universal disk image named in Signal's update feed.
-# Signal updates itself, so detection ignores the version.
 Description: Packages Signal Desktop for Intune.
 Identifier: com.github.charlespick.intune-apps.Signal
 MinimumVersion: "2.3"
@@ -34,4 +33,3 @@ Process:
       icon: "%ICONS_DIR%/Signal.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

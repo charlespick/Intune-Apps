@@ -1,5 +1,5 @@
-# Cyberduck, from its Sparkle update feed. The zip's app goes into a disk
-# image for Intune. Cyberduck updates itself, so detection ignores the version.
+# Cyberduck, from its Sparkle update feed. The zip's app goes into a disk image
+# for Intune.
 Description: Packages Cyberduck for Intune.
 Identifier: com.github.charlespick.intune-apps.Cyberduck
 MinimumVersion: "2.3"
@@ -41,4 +41,3 @@ Process:
       icon: "%ICONS_DIR%/Cyberduck.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

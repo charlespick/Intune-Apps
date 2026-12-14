@@ -1,6 +1,6 @@
 # Bitwarden desktop, the universal disk image from the desktop-v* releases of
 # bitwarden/clients, checked against GitHub's recorded SHA-256 and Bitwarden's
-# signature. Bitwarden updates itself, so detection ignores the version.
+# signature.
 Description: Packages Bitwarden for Intune.
 Identifier: com.github.charlespick.intune-apps.Bitwarden
 MinimumVersion: "2.3"
@@ -38,4 +38,3 @@ Process:
       icon: "%ICONS_DIR%/Bitwarden.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

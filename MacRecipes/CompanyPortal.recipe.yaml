@@ -1,6 +1,6 @@
-# Intune Company Portal, Microsoft's signed installer package (it also installs
-# Microsoft AutoUpdate, which keeps it current), so detection ignores the
-# version.
+# Intune Company Portal, Microsoft's signed installer package. It also installs
+# Microsoft AutoUpdate, whose helper runs as root and keeps it current without
+# admin rights, so detection ignores the version.
 Description: Packages Company Portal for Intune.
 Identifier: com.github.charlespick.intune-apps.CompanyPortal
 MinimumVersion: "2.3"

@@ -1,6 +1,5 @@
 # Visual Studio Code, arm64 disk image. Microsoft's update API gives the
-# download URL and its SHA-256. VS Code updates itself, so detection ignores
-# the version.
+# download URL and its SHA-256.
 Description: Packages Visual Studio Code for Intune.
 Identifier: com.github.charlespick.intune-apps.VisualStudioCode
 MinimumVersion: "2.3"
@@ -38,4 +37,3 @@ Process:
       icon: "%ICONS_DIR%/VisualStudioCode.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

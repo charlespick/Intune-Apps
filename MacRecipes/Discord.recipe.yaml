@@ -1,5 +1,4 @@
-# Discord, the vendor's signed universal disk image. Discord updates itself,
-# so detection ignores the version.
+# Discord, the vendor's signed universal disk image.
 Description: Packages Discord for Intune.
 Identifier: com.github.charlespick.intune-apps.Discord
 MinimumVersion: "2.3"
@@ -30,4 +29,3 @@ Process:
       icon: "%ICONS_DIR%/Discord.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

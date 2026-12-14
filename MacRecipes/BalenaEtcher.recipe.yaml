@@ -1,6 +1,6 @@
 # balenaEtcher, the arm64 zip from the project's GitHub releases, checked
 # against GitHub's recorded SHA-256 and balena's signature. The app goes into a
-# disk image for Intune. Etcher updates itself, so detection ignores the version.
+# disk image for Intune.
 Description: Packages balenaEtcher for Intune.
 Identifier: com.github.charlespick.intune-apps.BalenaEtcher
 MinimumVersion: "2.3"
@@ -46,4 +46,3 @@ Process:
       icon: "%ICONS_DIR%/BalenaEtcher.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true

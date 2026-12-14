@@ -1,5 +1,4 @@
 # Claude desktop app, arm64 disk image from Anthropic's download endpoint.
-# Claude updates itself, so detection ignores the version.
 Description: Packages the Claude desktop app for Intune.
 Identifier: com.github.charlespick.intune-apps.Claude
 MinimumVersion: "2.3"
@@ -30,4 +29,3 @@ Process:
       icon: "%ICONS_DIR%/claude.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
-      ignore_version_detection: true
