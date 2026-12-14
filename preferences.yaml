@@ -2,7 +2,8 @@
 # YARDSTICK CONFIG
 # Copied to the engine's Local\preferences.yaml by .github/workflows/yardstick.yml.
 # Nothing tenant-specific belongs here: the tenant and client IDs reach Yardstick as
-# YARDSTICK_TENANT_ID / YARDSTICK_CLIENT_ID from the intune environment's secrets.
+# YARDSTICK_TENANT_ID / YARDSTICK_CLIENT_ID, set from the intune environment's
+# TENANT_ID / CLIENT_ID secrets (shared with the macOS workflow).
 #####################################
 
 Recipes: '%GITHUB_WORKSPACE%\config\Recipes'

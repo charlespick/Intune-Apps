@@ -65,8 +65,8 @@ jobs:
 
       - name: Configure AutoPkg
         env:
-          TENANT_ID: ${{ secrets.YARDSTICK_TENANT_ID }}
-          CLIENT_ID: ${{ secrets.YARDSTICK_CLIENT_ID }}
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/autopkg/cache" "$RUNNER_TEMP/autopkg/overrides"
