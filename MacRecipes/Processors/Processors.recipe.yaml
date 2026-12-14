@@ -1,0 +1,7 @@
+# Stub recipe so other recipes can reach the processors in this folder as
+# com.github.charlespick.intune-apps.processors/<ProcessorName>.
+Description: Shared processors for the macOS recipes in this repository.
+Identifier: com.github.charlespick.intune-apps.processors
+MinimumVersion: "2.3"
+Input: {}
+Process: []
