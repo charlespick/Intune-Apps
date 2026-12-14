@@ -1,14 +1,16 @@
-# Google Cloud CLI (gcloud, gsutil, bq). Google's darwin-arm archive, from the
-# download path its release feed names, unpacked to
-# /usr/local/google-cloud-sdk with launchers in /usr/local/bin. Google publishes no
-# checksum for the archive, so the check is TLS to dl.google.com.
+# Google Cloud CLI (gcloud, gsutil, bq). Google's current darwin-arm archive,
+# checked against the SHA-256 on Google's install page, unpacked to
+# /usr/local/google-cloud-sdk with launchers in /usr/local/bin. The release
+# feed's version decides whether to build; the archive's VERSION file is what
+# gets packaged.
 #
-# The macOS archive carries no Python, so this adds one at
-# platform/bundledpythonunix: a CPython 3.13 build from Astral's
-# python-build-standalone, checked against GitHub's recorded SHA-256. gcloud's
-# own launcher only picks up a bundled Python on x86_64 and aarch64 (macOS says
-# arm64), so the launchers set CLOUDSDK_PYTHON.
-# The installation's properties turn off usage reporting and the update check.
+# The archive carries no Python, and Google's interactive installer adds one
+# per user, so this bundles a CPython build from Astral's
+# python-build-standalone, checked against GitHub's recorded SHA-256, at the
+# minor version that installer uses (PYTHON_VERSION in python_manager.py).
+# gcloud's own launcher only picks up a bundled Python on x86_64 and aarch64
+# (macOS says arm64), so the launchers set CLOUDSDK_PYTHON. The installation's
+# properties turn off usage reporting and the update check.
 Description: Packages the Google Cloud CLI for Intune.
 Identifier: com.github.charlespick.intune-apps.GoogleCloudCLI
 MinimumVersion: "2.3"
@@ -21,9 +23,16 @@ Process:
       re_pattern: '"version":\s*"(?P<version>\d+\.\d+\.\d+)"\s*\}\s*$'
   - Processor: URLDownloader
     Arguments:
-      url: https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-%version%-darwin-arm.tar.gz
+      url: https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-darwin-arm.tar.gz
       filename: "%NAME%-%version%.tar.gz"
   - Processor: EndOfCheckPhase
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://docs.cloud.google.com/sdk/docs/install-sdk
+      re_pattern: 'google-cloud-cli-darwin-arm\.tar\.gz\s*</a>(?:(?!</tr>)[\s\S])*?(?P<gcloud_sha256>[0-9a-f]{64})'
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%gcloud_sha256%"
   - Processor: PkgRootCreator
     Arguments:
       pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
@@ -35,11 +44,19 @@ Process:
     Arguments:
       archive_path: "%pathname%"
       destination_path: "%pkgroot%/usr/local"
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "file://%pkgroot%/usr/local/google-cloud-sdk/VERSION"
+      re_pattern: ^(?P<version>\d+\.\d+\.\d+)\s*$
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "file://%pkgroot%/usr/local/google-cloud-sdk/lib/googlecloudsdk/core/updater/python_manager.py"
+      re_pattern: PYTHON_VERSION = '(?P<gcloud_python>3\.\d+)'
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: astral-sh/python-build-standalone
       tag_regex: \d{8}
-      asset_regex: cpython-3\.13\.\d+\+\d+-aarch64-apple-darwin-install_only_stripped\.tar\.gz
+      asset_regex: cpython-%gcloud_python%\.\d+\+\d+-aarch64-apple-darwin-install_only_stripped\.tar\.gz
   - Processor: URLDownloader
     Arguments:
       filename: python.tar.gz

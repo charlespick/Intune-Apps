@@ -76,10 +76,9 @@ run every recipe as a dry run that stops before the upload.
   reinstall the old one.
 - **CLIs as packages.** Tools that ship as a bare executable or archive are
   built into a package that installs them to `/usr/local/bin`. The Azure CLI and
-  the Google Cloud CLI each get their own Python, a
-  [python-build-standalone](https://github.com/astral-sh/python-build-standalone)
-  build, and the Azure CLI's packages come from PyPI as wheels at the versions
-  Microsoft pins for that release.
+  the Google Cloud CLI ship as their vendors' archives with no Python, so each
+  gets its own [python-build-standalone](https://github.com/astral-sh/python-build-standalone)
+  build at the version the vendor's launcher or installer expects.
 - **Pinned tooling.** AutoPkg and intune-uploader are pinned to exact versions,
   and the extra Python packages are hash-locked in `MacRecipes/requirements.txt`.
 

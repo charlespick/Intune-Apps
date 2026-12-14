@@ -1,5 +1,9 @@
 #!/usr/local/autopkg/python
-"""Fails the recipe unless a file's hash matches the publisher's.
+"""Fails the recipe unless the download's hash matches the publisher's.
+
+It checks %pathname%, the last download. It takes no path argument because
+AutoPkg keeps every step's arguments, so another step's input_path would
+otherwise be checked in its place.
 
 expected_hash may be a bare hex digest or a line from a checksum file
 ("<hex>  <name>"); the first run of hex of the algorithm's length is used.
@@ -16,14 +20,10 @@ _LENGTHS = {"sha256": 64, "sha512": 128}
 
 
 class ChecksumVerifier(Processor):
-    """Fails the recipe unless a file's hash matches the publisher's."""
+    """Fails the recipe unless the download's hash matches the publisher's."""
 
     description = __doc__
     input_variables = {
-        "input_path": {
-            "required": False,
-            "description": "The file to check. Defaults to the download, %pathname%.",
-        },
         "expected_hash": {"required": True, "description": "The publisher's hash."},
         "algorithm": {
             "required": False,
@@ -46,7 +46,7 @@ class ChecksumVerifier(Processor):
         expected = found.group(0).lower()
 
         digest = hashlib.new(algorithm)
-        path = self.env.get("input_path") or self.env["pathname"]
+        path = self.env["pathname"]
         with open(path, "rb") as f:
             for chunk in iter(lambda: f.read(1 << 20), b""):
                 digest.update(chunk)
