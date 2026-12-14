@@ -1,26 +1,39 @@
-# Claude desktop app, arm64 disk image from Anthropic's download endpoint. The
-# app goes into an installer package for Intune.
+# Claude desktop app, the arm64 zip named in the update feed the app itself
+# reads on downloads.claude.ai. The claude.ai download redirect refuses GitHub's
+# runners. The app goes into an installer package for Intune.
 Description: Packages the Claude desktop app for Intune.
 Identifier: com.github.charlespick.intune-apps.Claude
 MinimumVersion: "2.3"
 Input:
   NAME: Claude
 Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.claude.ai/releases/darwin/arm64/RELEASES.json
+      re_pattern: '"url":\s*"(?P<claude_zip>https://downloads\.claude\.ai/releases/darwin/arm64/[\d.]+/Claude-[0-9a-f]+\.zip)"'
   - Processor: URLDownloader
     Arguments:
-      url: https://claude.ai/api/desktop/darwin/arm64/dmg/latest/redirect
-      filename: "%NAME%.dmg"
+      url: "%claude_zip%"
+      filename: "%NAME%.zip"
   - Processor: EndOfCheckPhase
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
   - Processor: CodeSignatureVerifier
     Arguments:
-      input_path: "%pathname%/Claude.app"
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
       requirement: identifier "com.anthropic.claudefordesktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "Q6L2SF6YDW"
-  - Processor: AppDmgVersioner
+  - Processor: PlistReader
     Arguments:
-      dmg_path: "%pathname%"
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
   - Processor: AppPkgCreator
     Arguments:
-      app_path: "%pathname%/Claude.app"
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
