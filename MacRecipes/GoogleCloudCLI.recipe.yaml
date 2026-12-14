@@ -1,9 +1,8 @@
 # Google Cloud CLI (gcloud, gsutil, bq and the Docker and Git credential
 # helpers). Google's current darwin-arm archive, checked against the SHA-256 on
 # Google's install page, unpacked to /usr/local/google-cloud-sdk with launchers
-# in /usr/local/bin. The release
-# feed's version decides whether to build; the archive's VERSION file is what
-# gets packaged.
+# in /usr/local/bin. The release feed's version decides whether to build; the
+# archive's VERSION file is what gets packaged.
 #
 # The archive carries no Python, and Google's interactive installer adds one
 # per user, so this bundles a CPython build from Astral's
