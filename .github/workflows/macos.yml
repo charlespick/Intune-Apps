@@ -95,5 +95,4 @@ jobs:
           shopt -s nullglob
           recipes=(config/MacRecipes/*.recipe.yaml)
           if [ ${#recipes[@]} -eq 0 ]; then echo "No recipes in MacRecipes/"; exit 0; fi
-          autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v \
-            --report-plist "$RUNNER_TEMP/autopkg/report.plist" "${recipes[@]}"
+          autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "${recipes[@]}"
