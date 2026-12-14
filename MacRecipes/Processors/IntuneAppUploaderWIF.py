@@ -6,27 +6,54 @@ obtain_accesstoken. Instead of a client secret or certificate, it asks GitHub
 Actions for an OIDC token and exchanges it with Microsoft Entra ID for a Microsoft
 Graph token. Every other input and behaviour is the upstream processor's.
 
-INTUNE_UPLOADER_DIR must name the upstream IntuneUploader folder (the one that
-holds IntuneAppUploader.py). The job needs `permissions: id-token: write`, and the
-Entra app registration needs a federated credential whose subject matches the job.
-CLIENT_SECRET and CLIENT_CERTIFICATE_PATH are ignored.
+intune-uploader must be added with `autopkg repo-add almenscorner/intune-uploader`.
+The job needs `permissions: id-token: write`, and the Entra app registration needs a
+federated credential whose subject matches the job. CLIENT_SECRET and
+CLIENT_CERTIFICATE_PATH are ignored.
 """
 
+import hashlib
 import os
 import sys
 
 import requests
-from autopkglib import ProcessorError
+from autopkglib import ProcessorError, find_recipe_by_identifier, get_search_dirs
 
-_UPSTREAM = os.environ.get("INTUNE_UPLOADER_DIR")
-if not _UPSTREAM or not os.path.isfile(os.path.join(_UPSTREAM, "IntuneAppUploader.py")):
-    raise ImportError(
-        "INTUNE_UPLOADER_DIR must point at intune-uploader's IntuneUploader folder"
-    )
-if _UPSTREAM not in sys.path:
-    sys.path.insert(0, _UPSTREAM)
+# AutoPkg's trust info hashes this file, but not the upstream modules it imports,
+# so pin those here. When intune-uploader changes upstream, review the diff, then
+# update these hashes (sha256 of each file) and run `autopkg update-trust-info`.
+_UPSTREAM_PROCESSORS_ID = "com.github.almenscorner.intune-upload.processors"
+_UPSTREAM_SHA256 = {
+    "IntuneAppUploader.py": "989b4a266f47633cce8864edb27a0b1076902395e1dd614f78171ab5b78aefe6",
+    "IntuneUploaderLib/IntuneUploaderBase.py": "2e3f4779771af2c9b452791d3965da3c13e3f34fd047c04da54c9382359d568c",
+}
 
-from IntuneAppUploader import IntuneAppUploader  # noqa: E402
+
+def _load_upstream():
+    stub = find_recipe_by_identifier(_UPSTREAM_PROCESSORS_ID, get_search_dirs())
+    if not stub:
+        raise ImportError(
+            f"{_UPSTREAM_PROCESSORS_ID} not found; run "
+            "'autopkg repo-add almenscorner/intune-uploader'"
+        )
+    upstream_dir = os.path.dirname(stub)
+    for rel_path, expected in _UPSTREAM_SHA256.items():
+        with open(os.path.join(upstream_dir, rel_path), "rb") as f:
+            actual = hashlib.sha256(f.read()).hexdigest()
+        if actual != expected:
+            raise ImportError(
+                f"intune-uploader's {rel_path} has changed (sha256 {actual}). "
+                "Review the change, then update _UPSTREAM_SHA256 in "
+                "IntuneAppUploaderWIF.py and run 'autopkg update-trust-info'."
+            )
+    if upstream_dir not in sys.path:
+        sys.path.insert(0, upstream_dir)
+    from IntuneAppUploader import IntuneAppUploader  # pylint: disable=import-outside-toplevel
+
+    return IntuneAppUploader
+
+
+IntuneAppUploader = _load_upstream()
 
 __all__ = ["IntuneAppUploaderWIF"]
 

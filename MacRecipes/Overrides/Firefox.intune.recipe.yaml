@@ -1,0 +1,22 @@
+Identifier: local.intune.Firefox
+Input:
+  DISPLAY_NAME: Mozilla Firefox
+  LATEST_RELEASE: LATEST_FIREFOX_VERSION
+  LOCALE: en-US
+  NAME: Firefox
+ParentRecipe: com.github.charlespick.intune-apps.intune.Firefox
+ParentRecipeTrustInfo:
+  non_core_processors:
+    com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF:
+      path: /home/user/Intune-Apps/MacRecipes/Processors/IntuneAppUploaderWIF.py
+      sha256_hash: e9274659732e720cac5c853a8f1979a0e2bec739ba00f32ef3c06b1861913601
+  parent_recipes:
+    com.github.autopkg.download.FirefoxSignedPkg:
+      git_hash: b8ebd97b7fc92cc4a9dc382ccc2ff8090c1b8f21
+      path: ~/Library/AutoPkg/RecipeRepos/com.github.autopkg.recipes/Mozilla/FirefoxSignedPkg.download.recipe
+      sha256_hash: 63a854b014f941e7c6a24714eab91310ca0d40b91ab33e609724f24e918be53f
+    com.github.charlespick.intune-apps.intune.Firefox:
+      git_hash: 268b07c43f64d360f6b0e284e6a43e7841780f59
+      path: /home/user/Intune-Apps/MacRecipes/Firefox.intune.recipe.yaml
+      sha256_hash: 9ceb975a24b5fc283b681b19a26ee483940ac1bd677096ea1c4634b550958668
+  scripts: {}

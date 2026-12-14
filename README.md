@@ -61,11 +61,35 @@ recipes for macOS apps. [`macos.yml`](.github/workflows/macos.yml) runs them on 
 GitHub-hosted macOS runner and uploads them to Intune with
 [intune-uploader](https://github.com/almenscorner/intune-uploader).
 
+It follows the usual AutoPkg setup:
+
+- Public recipe repos are added with `autopkg repo-add` at each run: the
+  [core recipes](https://github.com/autopkg/recipes) for downloads, and
+  intune-uploader for its processors.
+- Each app has a small `.intune` recipe in `MacRecipes/` whose parent is a public
+  download recipe, and an override in `MacRecipes/Overrides/` with trust info.
+  `MacRecipes/recipe-list.txt` lists the overrides to run.
+- The workflow fails on any recipe without trust info, and whenever a parent
+  recipe or processor has changed since its override was trusted. The log shows
+  the diff.
+
 The uploader normally signs in with a client secret or certificate.
 `MacRecipes/Processors/IntuneAppUploaderWIF.py` subclasses it and replaces only the
 sign-in: it exchanges the job's GitHub OIDC token for a Microsoft Graph token, the
-same workload identity federation the Windows workflow uses. AutoPkg, the core
-recipes and intune-uploader are pinned to exact versions, and the extra Python
+same workload identity federation the Windows workflow uses. AutoPkg's trust info
+doesn't cover the upstream files this subclass imports, so their SHA-256 hashes are
+pinned in it too.
+
+### When a run fails trust verification
+
+1. Read the diff in the **Verify trust info** step and decide whether to accept it.
+2. If an intune-uploader file changed, update `_UPSTREAM_SHA256` in
+   `IntuneAppUploaderWIF.py`.
+3. With AutoPkg installed, the two repos added and `MacRecipes/` and
+   `MacRecipes/Overrides/` in your search and override paths, run
+   `autopkg update-trust-info <override>` and commit the updated override.
+
+AutoPkg itself is pinned to a release checked by SHA-256, and the extra Python
 packages are hash-locked in `MacRecipes/requirements.txt`.
 
 ## My own deployment
