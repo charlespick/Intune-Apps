@@ -63,16 +63,16 @@ jobs:
       - name: Download icons
         shell: pwsh
         env:
-          YARDSTICK_TENANT_ID: ${{ secrets.YARDSTICK_TENANT_ID }}
-          YARDSTICK_CLIENT_ID: ${{ secrets.YARDSTICK_CLIENT_ID }}
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
           ICONS_CONTAINER_URL: ${{ secrets.ICONS_CONTAINER_URL }}
         run: |
           $ErrorActionPreference = 'Stop'
           $idToken = (Invoke-RestMethod "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" `
             -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }).value
           Write-Host "::add-mask::$idToken"
-          $token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$env:YARDSTICK_TENANT_ID/oauth2/v2.0/token" -Body @{
-            client_id             = $env:YARDSTICK_CLIENT_ID
+          $token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$env:TENANT_ID/oauth2/v2.0/token" -Body @{
+            client_id             = $env:CLIENT_ID
             scope                 = 'https://storage.azure.com/.default'
             grant_type            = 'client_credentials'
             client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
@@ -101,6 +101,7 @@ jobs:
         shell: pwsh
         working-directory: engine
         env:
-          YARDSTICK_TENANT_ID: ${{ secrets.YARDSTICK_TENANT_ID }}
-          YARDSTICK_CLIENT_ID: ${{ secrets.YARDSTICK_CLIENT_ID }}
+          # The engine reads these names; the values come from the shared secrets.
+          YARDSTICK_TENANT_ID: ${{ secrets.TENANT_ID }}
+          YARDSTICK_CLIENT_ID: ${{ secrets.CLIENT_ID }}
         run: ./Yardstick.ps1 -All -NoInteractive -NoEmail

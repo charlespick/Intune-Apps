@@ -1,2 +1,4 @@
 *.log
 /Icons/
+__pycache__/
+*.pyc

@@ -54,6 +54,20 @@ not just that a file exists.
 The recipes target the Yardstick version pinned as `ENGINE_REF` in
 [`yardstick.yml`](.github/workflows/yardstick.yml), with its tag in a comment.
 
+## macOS apps (prototype)
+
+[`MacRecipes/`](MacRecipes/) holds [AutoPkg](https://github.com/autopkg/autopkg)
+recipes for macOS apps. [`macos.yml`](.github/workflows/macos.yml) runs them on a
+GitHub-hosted macOS runner and uploads them to Intune with
+[intune-uploader](https://github.com/almenscorner/intune-uploader).
+
+The uploader normally signs in with a client secret or certificate.
+`MacRecipes/Processors/IntuneAppUploaderWIF.py` subclasses it and replaces only the
+sign-in: it exchanges the job's GitHub OIDC token for a Microsoft Graph token, the
+same workload identity federation the Windows workflow uses. AutoPkg, the core
+recipes and intune-uploader are pinned to exact versions, and the extra Python
+packages are hash-locked in `MacRecipes/requirements.txt`.
+
 ## My own deployment
 
 I deploy every recipe here to my personal Intune tenant, straight from GitHub

@@ -1,0 +1,22 @@
+# Firefox for macOS: Mozilla's signed installer package, from the core
+# com.github.autopkg.download.FirefoxSignedPkg recipe (which checks Mozilla's
+# Developer ID signature), uploaded to Intune as a macOS PKG app.
+Description: Downloads the latest signed Firefox pkg and uploads it to Intune.
+Identifier: com.github.charlespick.intune-apps.intune.Firefox
+ParentRecipe: com.github.autopkg.download.FirefoxSignedPkg
+MinimumVersion: "2.3"
+Input:
+  NAME: Firefox
+  DISPLAY_NAME: Mozilla Firefox
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: Mozilla Firefox web browser.
+      publisher: Mozilla
+      developer: Mozilla
+      information_url: https://www.mozilla.org/firefox/
+      privacy_information_url: https://www.mozilla.org/privacy/firefox/
+      bundleId: org.mozilla.firefox
+      bundleVersion: "%version%"
