@@ -1,0 +1,43 @@
+# Google Chrome, Google's signed universal installer package. Chrome updates
+# itself, so detection ignores the version.
+Description: Packages Google Chrome for Intune.
+Identifier: com.github.charlespick.intune-apps.GoogleChrome
+MinimumVersion: "2.3"
+Input:
+  NAME: GoogleChrome
+Process:
+  - Processor: URLDownloader
+    Arguments:
+      url: https://dl.google.com/chrome/mac/universal/stable/gcem/GoogleChrome.pkg
+      filename: "%NAME%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Google LLC (EQHXZ8M8AV)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+      skip_payload: true
+  - Processor: URLTextSearcher
+    Arguments:
+      url: file://%RECIPE_CACHE_DIR%/expanded/GoogleChrome.pkg/PackageInfo
+      re_pattern: 'id="com\.google\.Chrome" CFBundleShortVersionString="(?P<version>[^"]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Google Chrome
+      description: Google Chrome is a fast, secure web browser from Google.
+      publisher: Google
+      information_url: https://www.google.com/chrome/
+      privacy_information_url: https://policies.google.com/privacy
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/GoogleChrome.png"
+      bundleId: com.google.Chrome
+      bundleVersion: "%version%"
+      ignore_version_detection: true

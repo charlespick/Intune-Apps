@@ -1,0 +1,41 @@
+# Visual Studio Code, arm64 disk image. Microsoft's update API gives the
+# download URL and its SHA-256. VS Code updates itself, so detection ignores
+# the version.
+Description: Packages Visual Studio Code for Intune.
+Identifier: com.github.charlespick.intune-apps.VisualStudioCode
+MinimumVersion: "2.3"
+Input:
+  NAME: VisualStudioCode
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://update.code.visualstudio.com/api/update/darwin-arm64-dmg/stable/latest
+      re_pattern: '"url":"(?P<vscode_url>https://[^"]+/VSCode-darwin-arm64\.dmg)".*"sha256hash":"(?P<vscode_sha256>[0-9a-f]{64})"'
+  - Processor: URLDownloader
+    Arguments:
+      url: "%vscode_url%"
+      filename: "%NAME%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%vscode_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Visual Studio Code.app"
+      requirement: identifier "com.microsoft.VSCode" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "UBF8T346G9"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Visual Studio Code
+      description: Visual Studio Code is a free source code editor from Microsoft.
+      publisher: Microsoft
+      information_url: https://code.visualstudio.com/
+      privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/VisualStudioCode.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"
+      ignore_version_detection: true

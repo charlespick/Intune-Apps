@@ -1,0 +1,44 @@
+# Intune Company Portal, Microsoft's signed installer package (it also installs
+# Microsoft AutoUpdate, which keeps it current), so detection ignores the
+# version.
+Description: Packages Company Portal for Intune.
+Identifier: com.github.charlespick.intune-apps.CompanyPortal
+MinimumVersion: "2.3"
+Input:
+  NAME: CompanyPortal
+Process:
+  - Processor: URLDownloader
+    Arguments:
+      url: https://go.microsoft.com/fwlink/?linkid=853070
+      filename: "%NAME%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Microsoft Corporation (UBF8T346G9)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+      skip_payload: true
+  - Processor: URLTextSearcher
+    Arguments:
+      url: file://%RECIPE_CACHE_DIR%/expanded/CompanyPortal-Component.pkg/PackageInfo
+      re_pattern: 'id="com\.microsoft\.CompanyPortalMac" CFBundleShortVersionString="(?P<version>[^"]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Company Portal
+      description: Company Portal installs work apps and gets help from your IT team.
+      publisher: Microsoft Corporation
+      information_url: https://learn.microsoft.com/intune/user-help/enroll-your-device-in-intune-macos-cp
+      privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/CompanyPortal.png"
+      bundleId: com.microsoft.CompanyPortalMac
+      bundleVersion: "%version%"
+      ignore_version_detection: true

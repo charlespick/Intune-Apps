@@ -1,0 +1,58 @@
+# Azure kubelogin, darwin-arm64. A single executable, installed to
+# /usr/local/bin. The download is checked against the SHA-256 GitHub recorded
+# for the release asset; the binary is only ad-hoc signed.
+Description: Packages Azure kubelogin for Intune.
+Identifier: com.github.charlespick.intune-apps.Kubelogin
+MinimumVersion: "2.3"
+Input:
+  NAME: Kubelogin
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: Azure/kubelogin
+      asset_regex: kubelogin-darwin-arm64\.zip
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%RECIPE_CACHE_DIR%/unpacked/bin/darwin_arm64/kubelogin"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.Kubelogin
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/kubelogin, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: Azure kubelogin
+      description: Connect kubectl to AKS clusters and other OIDC-enabled Kubernetes environments with your Microsoft Entra ID account.
+      publisher: Microsoft Corporation
+      information_url: https://azure.github.io/kubelogin/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Kubelogin.png"
+      bundleId: com.github.charlespick.intune-apps.Kubelogin
+      bundleVersion: "%version%"

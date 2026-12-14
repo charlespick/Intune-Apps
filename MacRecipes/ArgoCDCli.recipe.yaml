@@ -1,0 +1,53 @@
+# Argo CD CLI, darwin-arm64. A single executable, installed to /usr/local/bin
+# as argocd. The download is checked against the SHA-256 GitHub recorded for
+# the release asset; the binary is only ad-hoc signed.
+Description: Packages the Argo CD CLI for Intune.
+Identifier: com.github.charlespick.intune-apps.ArgoCDCli
+MinimumVersion: "2.3"
+Input:
+  NAME: ArgoCDCli
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: argoproj/argo-cd
+      asset_regex: argocd-darwin-arm64
+  - Processor: URLDownloader
+    Arguments:
+      filename: "argocd"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.ArgoCDCli
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/argocd, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: Argo CD CLI
+      description: The Argo CD CLI is a command-line tool for managing Argo CD applications and clusters.
+      publisher: Argo Project
+      information_url: https://argo-cd.readthedocs.io/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/ArgoCDCli.png"
+      bundleId: com.github.charlespick.intune-apps.ArgoCDCli
+      bundleVersion: "%version%"

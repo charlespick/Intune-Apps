@@ -1,0 +1,58 @@
+# step CLI, darwin-arm64. A single executable, installed to /usr/local/bin.
+# The download is checked against the SHA-256 GitHub recorded for the release
+# asset.
+Description: Packages the step CLI for Intune.
+Identifier: com.github.charlespick.intune-apps.StepCLI
+MinimumVersion: "2.3"
+Input:
+  NAME: StepCLI
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: smallstep/cli
+      asset_regex: step_darwin_[\d.]+_arm64\.tar\.gz
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.tar.gz"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%RECIPE_CACHE_DIR%/unpacked/step_%version%/bin/step"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.StepCLI
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/step, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: step CLI
+      description: step is the Smallstep command-line tool for working with certificates, step-ca, SSH certificates and other PKI tasks.
+      publisher: Smallstep Labs, Inc.
+      information_url: https://smallstep.com/docs/step-cli/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/StepCLI.png"
+      bundleId: com.github.charlespick.intune-apps.StepCLI
+      bundleVersion: "%version%"

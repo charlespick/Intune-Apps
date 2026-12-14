@@ -1,0 +1,40 @@
+# Audacity 4, the arm64 disk image from the project's GitHub releases, checked
+# against GitHub's recorded SHA-256 and Muse Group's signature. Audacity only
+# offers updates, so Intune installs each new version.
+Description: Packages Audacity for Intune.
+Identifier: com.github.charlespick.intune-apps.Audacity
+MinimumVersion: "2.3"
+Input:
+  NAME: Audacity
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: audacity/audacity
+      tag_regex: Audacity-(?P<version>4(\.\d+)+)
+      asset_regex: audacity-macOS-[\d.]+-arm64\.dmg
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Audacity 4.app"
+      requirement: anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "6EPAF2X3PR"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Audacity
+      description: Audacity is a free, open-source audio editor and recorder.
+      publisher: Muse Group
+      information_url: https://www.audacityteam.org/
+      privacy_information_url: https://www.audacityteam.org/desktop-privacy-notice/
+      categories: [Photos & Media]
+      icon: "%ICONS_DIR%/Audacity.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

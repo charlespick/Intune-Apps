@@ -1,0 +1,33 @@
+# Claude desktop app, arm64 disk image from Anthropic's download endpoint.
+# Claude updates itself, so detection ignores the version.
+Description: Packages the Claude desktop app for Intune.
+Identifier: com.github.charlespick.intune-apps.Claude
+MinimumVersion: "2.3"
+Input:
+  NAME: Claude
+Process:
+  - Processor: URLDownloader
+    Arguments:
+      url: https://claude.ai/api/desktop/darwin/arm64/dmg/latest/redirect
+      filename: "%NAME%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Claude.app"
+      requirement: identifier "com.anthropic.claudefordesktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "Q6L2SF6YDW"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Claude
+      description: Claude is Anthropic's AI assistant.
+      publisher: Anthropic, PBC
+      information_url: https://claude.ai/download
+      privacy_information_url: https://www.anthropic.com/legal/privacy
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/claude.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"
+      ignore_version_detection: true

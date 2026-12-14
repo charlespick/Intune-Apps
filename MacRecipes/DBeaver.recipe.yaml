@@ -1,0 +1,40 @@
+# DBeaver Community, the aarch64 disk image from the project's GitHub
+# releases, checked against GitHub's recorded SHA-256 and DBeaver's signature.
+# DBeaver only offers updates, so Intune installs each new version.
+Description: Packages DBeaver Community for Intune.
+Identifier: com.github.charlespick.intune-apps.DBeaver
+MinimumVersion: "2.3"
+Input:
+  NAME: DBeaver
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: dbeaver/dbeaver
+      tag_regex: (?P<version>\d+(\.\d+)+)
+      asset_regex: dbeaver-ce-[\d.]+-macos-aarch64\.dmg
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/DBeaver.app"
+      requirement: identifier "org.jkiss.dbeaver.core.product" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "42B6MDKMW8"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: DBeaver
+      description: DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.
+      publisher: DBeaver Corp
+      information_url: https://dbeaver.io/
+      privacy_information_url: https://dbeaver.com/privacy/
+      categories: [Data management, Development & Design]
+      icon: "%ICONS_DIR%/DBeaver.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

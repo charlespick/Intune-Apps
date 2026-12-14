@@ -1,0 +1,37 @@
+# Python 3, the newest release python.org lists for macOS, as the Python
+# Software Foundation's signed universal installer package. Its package
+# receipts carry no version, so detection is the Python Launcher app it
+# installs.
+Description: Packages Python 3 for Intune.
+Identifier: com.github.charlespick.intune-apps.Python3
+MinimumVersion: "2.3"
+Input:
+  NAME: Python3
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://www.python.org/downloads/macos/
+      re_pattern: Latest Python 3 Release - Python (?P<version>3\.\d+\.\d+)
+  - Processor: URLDownloader
+    Arguments:
+      url: https://www.python.org/ftp/python/%version%/python-%version%-macos11.pkg
+      filename: "%NAME%-%version%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Python Software Foundation (BMM5U3QVKW)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Python 3
+      description: Python is a programming language that lets you work quickly and integrate systems effectively.
+      publisher: Python Software Foundation
+      information_url: https://www.python.org/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Python3.png"
+      bundleId: org.python.PythonLauncher
+      bundleVersion: "%version%"

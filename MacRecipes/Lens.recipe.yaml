@@ -1,0 +1,37 @@
+# Lens, the disk image named in Mirantis's update feed. Lens updates itself,
+# so detection ignores the version.
+Description: Packages Lens for Intune.
+Identifier: com.github.charlespick.intune-apps.Lens
+MinimumVersion: "2.3"
+Input:
+  NAME: Lens
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.k8slens.dev/ide/latest-mac.yml
+      re_pattern: 'url:\s*(?P<lens_dmg>Lens-[\w.-]+\.dmg)'
+  - Processor: URLDownloader
+    Arguments:
+      url: https://downloads.k8slens.dev/ide/%lens_dmg%
+      filename: "%NAME%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Lens.app"
+      requirement: identifier "com.electron.kontena-lens" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "JJ22T2W355"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Lens
+      description: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
+      publisher: Mirantis, Inc.
+      information_url: https://k8slens.dev/
+      privacy_information_url: https://www.mirantis.com/company/privacy-policy/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/MirantisLens.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"
+      ignore_version_detection: true

@@ -1,0 +1,44 @@
+# NetNewsWire, from its Sparkle update feed. The zip's app goes into a disk
+# image for Intune. NetNewsWire updates itself, so detection ignores the version.
+Description: Packages NetNewsWire for Intune.
+Identifier: com.github.charlespick.intune-apps.NetNewsWire
+MinimumVersion: "2.3"
+Input:
+  NAME: NetNewsWire
+Process:
+  - Processor: SparkleUpdateInfoProvider
+    Arguments:
+      appcast_url: https://ranchero.com/downloads/netnewswire-release.xml
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/NetNewsWire.app"
+      requirement: identifier "com.ranchero.NetNewsWire-Evergreen" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "M8L2WTLA8W"
+  - Processor: DmgCreator
+    Arguments:
+      dmg_root: "%RECIPE_CACHE_DIR%/unpacked"
+      dmg_path: "%RECIPE_CACHE_DIR%/%NAME%.dmg"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%dmg_path%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%dmg_path%"
+      displayname: NetNewsWire
+      description: NetNewsWire is a free and open-source RSS reader.
+      publisher: Brent Simmons
+      information_url: https://netnewswire.com/
+      privacy_information_url: https://netnewswire.com/privacypolicy
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/NetNewsWire.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"
+      ignore_version_detection: true

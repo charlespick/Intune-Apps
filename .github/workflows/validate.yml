@@ -8,6 +8,44 @@ permissions:
   contents: read
 
 jobs:
+  macos-recipes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check macOS recipes
+        # The system Python, which has Ubuntu's python3-yaml; setup-python's does not.
+        shell: /usr/bin/python3 -I {0}
+        run: |
+          import pathlib, sys, yaml
+
+          PREFIX = "com.github.charlespick.intune-apps."
+          UPLOADER = PREFIX + "processors/IntuneAppUploaderWIF"
+          VERIFIERS = {"CodeSignatureVerifier", PREFIX + "processors/ChecksumVerifier"}
+          failed = []
+          for path in sorted(pathlib.Path("MacRecipes").glob("*.recipe.yaml")):
+              name = path.name.removesuffix(".recipe.yaml")
+              recipe = yaml.safe_load(path.read_text())
+              steps = [s["Processor"] for s in recipe.get("Process", [])]
+              problems = []
+              if recipe.get("Identifier") != PREFIX + name:
+                  problems.append(f"Identifier should be {PREFIX}{name}")
+              if "ParentRecipe" in recipe:
+                  problems.append("recipes here are self-contained; drop ParentRecipe")
+              if not steps or steps[-1] != UPLOADER:
+                  problems.append("the last step must be IntuneAppUploaderWIF")
+              if "EndOfCheckPhase" not in steps:
+                  problems.append("no EndOfCheckPhase")
+              if not VERIFIERS & set(steps):
+                  problems.append("nothing checks the download's signature or hash")
+              for p in problems:
+                  print(f"::error file={path}::{p}")
+              failed += problems
+          sys.exit(1 if failed else 0)
+
   schema:
     runs-on: windows-2025
     timeout-minutes: 15

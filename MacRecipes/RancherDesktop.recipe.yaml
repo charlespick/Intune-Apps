@@ -1,0 +1,39 @@
+# Rancher Desktop, the aarch64 disk image from the project's GitHub releases,
+# checked against GitHub's recorded SHA-256 and SUSE's signature. Rancher
+# Desktop updates itself, so detection ignores the version.
+Description: Packages Rancher Desktop for Intune.
+Identifier: com.github.charlespick.intune-apps.RancherDesktop
+MinimumVersion: "2.3"
+Input:
+  NAME: RancherDesktop
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: rancher-sandbox/rancher-desktop
+      asset_regex: Rancher\.Desktop-[\d.]+\.aarch64\.dmg
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Rancher Desktop.app"
+      requirement: identifier "io.rancherdesktop.app" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "2Q6FHJR3H3"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: Rancher Desktop
+      description: Rancher Desktop runs Kubernetes and container management on the desktop.
+      publisher: SUSE
+      information_url: https://rancherdesktop.io/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/RancherDesktop.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"
+      ignore_version_detection: true

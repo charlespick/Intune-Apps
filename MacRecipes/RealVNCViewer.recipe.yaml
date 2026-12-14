@@ -1,0 +1,45 @@
+# RealVNC Connect Viewer, RealVNC's signed universal installer package from its
+# fixed "Latest" link. The package installs no app bundle with a fixed name, so
+# detection is by its package receipt. The viewer updates itself, so detection
+# ignores the version.
+Description: Packages RealVNC Viewer for Intune.
+Identifier: com.github.charlespick.intune-apps.RealVNCViewer
+MinimumVersion: "2.3"
+Input:
+  NAME: RealVNCViewer
+Process:
+  - Processor: URLDownloader
+    Arguments:
+      url: https://downloads.realvnc.com/download/file/realvnc-connect-viewer/RealVNC-Connect-Viewer-Latest-MacOSX-universal.pkg
+      filename: "%NAME%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: RealVNC Limited (ZNCQ8JEH7X)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+      skip_payload: true
+  - Processor: URLTextSearcher
+    Arguments:
+      url: file://%RECIPE_CACHE_DIR%/expanded/Distribution
+      re_pattern: '<pkg-ref id="com\.realvnc\.rvncconnect\.viewer\.1"[^>]*version="(?P<version>[^"]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: RealVNC Viewer
+      description: RealVNC Viewer (RealVNC Connect Viewer) connects to and controls remote computers running VNC Server.
+      publisher: RealVNC
+      information_url: https://www.realvnc.com/connect/
+      privacy_information_url: https://www.realvnc.com/legal/privacy/
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/RealVNCViewer.png"
+      bundleId: com.realvnc.rvncconnect.viewer.1
+      bundleVersion: "%version%"
+      ignore_version_detection: true
