@@ -7,7 +7,7 @@ ParentRecipe: com.github.autopkg.download.FirefoxSignedPkg
 MinimumVersion: "2.3"
 Input:
   NAME: Firefox
-  DISPLAY_NAME: Mozilla Firefox (macOS)
+  DISPLAY_NAME: Mozilla Firefox
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
