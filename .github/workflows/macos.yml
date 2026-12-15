@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: Build and upload every recipe, even versions Intune already has
+        description: Build and upload every app, even versions Intune already has
         type: boolean
         default: false
 
@@ -142,6 +142,7 @@ jobs:
           recipes=(config/MacRecipes/*.recipe.yaml)
           if [ ${#recipes[@]} -eq 0 ]; then echo "No recipes in MacRecipes/"; exit 0; fi
           # A recipe that fails is run once more: hosted runners sometimes can't eject a disk image.
+          # Each recipe's cache goes once it's done, so the disk never holds every app twice.
           failed=()
           for recipe in "${recipes[@]}"; do
             name=$(basename "$recipe" .recipe.yaml)
@@ -149,6 +150,7 @@ jobs:
             autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
               autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
               failed+=("$name")
+            rm -rf "$RUNNER_TEMP/autopkg/cache/com.github.charlespick.intune-apps.$name"
             echo "::endgroup::"
           done
           if [ ${#failed[@]} -gt 0 ]; then

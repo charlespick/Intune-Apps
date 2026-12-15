@@ -13,7 +13,8 @@ upstream:
   fails the run instead of being created.
 - A missing icon file is skipped with a warning instead of failing the upload.
 - With INTUNE_DRY_RUN set in the environment, it reports what it would upload
-  and stops before signing in.
+  and stops before signing in. With INTUNE_FORCE set, it uploads the package
+  even when Intune already has that version.
 
 INTUNE_UPLOADER_DIR must name the upstream IntuneUploader folder (the one that
 holds IntuneAppUploader.py). The job needs `permissions: id-token: write`, and the
@@ -94,7 +95,8 @@ class IntuneAppUploaderWIF(IntuneAppUploader):
             item_version = item.get("primaryBundleVersion") or item.get("buildNumber")
             item["primaryBundleVersion"] = item_version
             older = _version_key(item_version) < _version_key(version)
-            result, data = ("update" if older else "current"), item
+            forced = bool(os.environ.get("INTUNE_FORCE"))
+            result, data = ("update" if older or forced else "current"), item
         return result, data
 
     def obtain_accesstoken(

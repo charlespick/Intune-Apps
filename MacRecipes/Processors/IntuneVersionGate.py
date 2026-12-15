@@ -73,6 +73,9 @@ class IntuneVersionGate(IntuneAppUploaderWIF):
             self.output(f"Not checking Intune; building '{displayname}' {version}")
             return
 
+        self.BASE_ENDPOINT = (
+            "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps"
+        )
         self.token = self.obtain_accesstoken(
             self.env["CLIENT_ID"], None, self.env["TENANT_ID"]
         )
