@@ -9,7 +9,7 @@ Content-Disposition header, and its `version` group (or its first group) is the
 version.
 
 The gate signs in like IntuneAppUploader and looks for a macOS PKG app with
-this display name. If that app's version matches, comparing only the numbers in
+this display name that has a committed package. If that app's version matches, comparing only the numbers in
 each, the recipe stops. Anything else lets it carry on: a different version, no
 such app, or a version written another way, which costs a download but uploads
 nothing. With INTUNE_DRY_RUN or INTUNE_FORCE set it never stops the recipe.
@@ -80,7 +80,9 @@ class IntuneVersionGate(IntuneUploaderBase):
         stored = [
             item.get("primaryBundleVersion") or item.get("buildNumber")
             for item in self.get_matching_apps(displayname)
-            if item["displayName"] == displayname and item["@odata.type"] == _ODATA_TYPE
+            if item["displayName"] == displayname
+            and item["@odata.type"] == _ODATA_TYPE
+            and item.get("committedContentVersion")
         ]
         if any(version_key(s) == version_key(version) for s in stored):
             self.output(f"Intune already has '{displayname}' {version}; stopping")

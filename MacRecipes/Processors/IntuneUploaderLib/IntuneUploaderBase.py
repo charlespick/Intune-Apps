@@ -15,6 +15,8 @@ Apache License 2.0 (LICENSE in this folder). Changed in this copy:
   are gone.
 - Versions compare numerically, so 1.10.0 is newer than 1.9.0. With INTUNE_FORCE
   set, an existing app always counts as out of date.
+- An app with no committed package, left by an interrupted upload, doesn't count
+  as the current app.
 - The upload checks storage's answer to every block, fetches a fresh upload URL
   when storage refuses the first block, and reports storage's status and error
   code on failure.
@@ -620,6 +622,7 @@ class IntuneUploaderBase(Processor):
             for app in matching_apps
             if app["displayName"] == displayname
             and app["@odata.type"] == odata_type
+            and app.get("committedContentVersion")
         ]
         result = None
         data = {}
