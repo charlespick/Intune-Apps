@@ -1,0 +1,48 @@
+# Bitwarden desktop, the universal disk image from the desktop-v* releases of
+# bitwarden/clients, checked against GitHub's recorded SHA-256 and Bitwarden's
+# signature. The app goes into an installer package for Intune.
+Description: Packages Bitwarden for Intune.
+Identifier: com.github.charlespick.intune-apps.Bitwarden
+MinimumVersion: "2.3"
+Input:
+  NAME: Bitwarden
+  DISPLAY_NAME: Bitwarden
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: bitwarden/clients
+      tag_regex: desktop-v(?P<version>\d+(\.\d+)+)
+      asset_regex: (bit-)?Bitwarden-[\d.]+-universal\.dmg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Bitwarden.app"
+      requirement: identifier "com.bitwarden.desktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "LTZ2PFU5D6"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Bitwarden.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Bitwarden is an open-source password manager.
+      publisher: Bitwarden Inc.
+      information_url: https://bitwarden.com/
+      privacy_information_url: https://bitwarden.com/privacy/
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/Bitwarden.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

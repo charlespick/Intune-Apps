@@ -1,0 +1,54 @@
+# Cloudflare One Client (WARP), Cloudflare's signed installer package. Its
+# updater daemon runs as root and keeps it current without admin rights, so
+# detection ignores the version. Organization and service mode come from a
+# configuration profile, not this package.
+Description: Packages the Cloudflare One Client for Intune.
+Identifier: com.github.charlespick.intune-apps.CloudflareOneClient
+MinimumVersion: "2.3"
+Input:
+  NAME: CloudflareOneClient
+  DISPLAY_NAME: Cloudflare One Client
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      version_url: https://downloads.cloudflareclient.com/v1/download/macos/ga
+      version_regex: '/version/(?P<version>[\d.]+)'
+  - Processor: URLDownloader
+    Arguments:
+      url: https://downloads.cloudflareclient.com/v1/download/macos/ga
+      filename: "%NAME%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Cloudflare Inc. (68WVV388M8)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+      skip_payload: true
+  - Processor: FileFinder
+    Arguments:
+      pattern: "%RECIPE_CACHE_DIR%/expanded/Cloudflare_WARP_*.pkg/PackageInfo"
+  - Processor: URLTextSearcher
+    Arguments:
+      url: file://%found_filename%
+      re_pattern: 'path="\./Cloudflare WARP\.app" id="com\.cloudflare\.1dot1dot1dot1\.macos" CFBundleShortVersionString="(?P<version>[^"]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: Access Makerland internal resources and browse securely, anywhere.
+      publisher: Cloudflare, Inc.
+      information_url: https://developers.cloudflare.com/cloudflare-one/
+      privacy_information_url: https://www.cloudflare.com/privacypolicy/
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/CloudflareOneClient.png"
+      bundleId: com.cloudflare.1dot1dot1dot1.macos
+      bundleVersion: "%version%"
+      ignore_version_detection: true

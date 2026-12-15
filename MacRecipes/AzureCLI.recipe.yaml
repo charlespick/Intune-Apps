@@ -1,0 +1,96 @@
+# Azure CLI, Microsoft's macOS arm64 build from the GitHub release (the file
+# Homebrew's cask installs), checked against GitHub's recorded SHA-256 and the
+# Microsoft signature on its native libraries. It lives in /usr/local/azure-cli
+# and runs in the launcher's tarball mode, which needs AZ_PYTHON.
+#
+# The Python is a CPython build from Astral's python-build-standalone, checked
+# against GitHub's recorded SHA-256, at the minor version Microsoft's launcher
+# names (PY_VER), since the bundled native libraries are built for it.
+Description: Packages the Azure CLI for Intune.
+Identifier: com.github.charlespick.intune-apps.AzureCLI
+MinimumVersion: "2.3"
+Input:
+  NAME: AzureCLI
+  DISPLAY_NAME: Azure CLI
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: Azure/azure-cli
+      tag_regex: azure-cli-(?P<version>\d+\.\d+\.\d+)
+      asset_regex: azure-cli-[\d.]+-macos-arm64\.tar\.gz
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.tar.gz"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+        usr/local/azure-cli: "0755"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local/azure-cli"
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "file://%pkgroot%/usr/local/azure-cli/libexec/bin/az"
+      re_pattern: PY_VER="(?P<az_python>3\.\d+)"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pkgroot%/usr/local/azure-cli/libexec/lib/python%az_python%/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+      requirement: anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "UBF8T346G9"
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: astral-sh/python-build-standalone
+      tag_regex: \d{8}
+      asset_regex: cpython-%az_python%\.\d+\+\d+-aarch64-apple-darwin-install_only_stripped\.tar\.gz
+  - Processor: URLDownloader
+    Arguments:
+      filename: python.tar.gz
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local/azure-cli"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/az"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export AZ_PYTHON=/usr/local/azure-cli/python/bin/python3
+        exec /usr/local/azure-cli/libexec/bin/az "$@"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.AzureCLI
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: The Azure CLI is a command-line tool for managing Azure resources.
+      publisher: Microsoft Corporation
+      information_url: https://learn.microsoft.com/cli/azure/
+      privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/AzureCLI.png"
+      bundleId: com.github.charlespick.intune-apps.AzureCLI
+      bundleVersion: "%version%"

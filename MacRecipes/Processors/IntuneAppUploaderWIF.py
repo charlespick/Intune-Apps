@@ -1,18 +1,28 @@
 #!/usr/local/autopkg/python
 """IntuneAppUploader, authenticated with GitHub Actions workload identity federation.
 
-Subclasses IntuneAppUploader from almenscorner/intune-uploader and replaces only
-obtain_accesstoken. Instead of a client secret or certificate, it asks GitHub
-Actions for an OIDC token and exchanges it with Microsoft Entra ID for a Microsoft
-Graph token. Every other input and behaviour is the upstream processor's.
+Subclasses IntuneAppUploader from almenscorner/intune-uploader. Differences from
+upstream:
+
+- Sign-in: instead of a client secret or certificate, it asks GitHub Actions for
+  an OIDC token and exchanges it with Microsoft Entra ID for a Microsoft Graph
+  token. CLIENT_SECRET and CLIENT_CERTIFICATE_PATH are ignored.
+- Versions compare numerically. Upstream compares them as strings, so 1.10.0
+  counts as older than 1.9.0 and never replaces it.
+- Categories match existing Intune categories ignoring case, and a missing one
+  fails the run instead of being created.
+- A missing icon file is skipped with a warning instead of failing the upload.
+- With INTUNE_DRY_RUN set in the environment, it reports what it would upload
+  and stops before signing in. With INTUNE_FORCE set, it uploads the package
+  even when Intune already has that version.
 
 INTUNE_UPLOADER_DIR must name the upstream IntuneUploader folder (the one that
 holds IntuneAppUploader.py). The job needs `permissions: id-token: write`, and the
 Entra app registration needs a federated credential whose subject matches the job.
-CLIENT_SECRET and CLIENT_CERTIFICATE_PATH are ignored.
 """
 
 import os
+import re
 import sys
 
 import requests
@@ -34,10 +44,60 @@ _AUDIENCE = "api://AzureADTokenExchange"
 _TIMEOUT = 30
 
 
+def _version_key(version):
+    return [int(part) for part in re.findall(r"\d+", str(version))]
+
+
 class IntuneAppUploaderWIF(IntuneAppUploader):
     """Uploads an app to Intune, signing in with GitHub Actions OIDC instead of a secret."""
 
     description = __doc__
+
+    def main(self):
+        icon = self.env.get("icon")
+        if icon and not os.path.isfile(icon):
+            self.output(f"WARNING: no icon at {icon}; uploading without one")
+            self.env["icon"] = None
+
+        if os.environ.get("INTUNE_DRY_RUN"):
+            self.output(
+                f"Dry run: would upload {self.env['app_file']} as "
+                f"'{self.env['displayname']}' {self.env['bundleVersion']} "
+                f"(detected by {self.env['bundleId']})"
+            )
+            self.env["intune_app_changed"] = False
+            return
+
+        super().main()
+
+    def get_app_categories(self) -> list:
+        existing = super().get_app_categories()
+        by_folded = {name.casefold(): name for name in existing}
+        wanted = self.env.get("categories") or []
+        missing = [c for c in wanted if c.casefold() not in by_folded]
+        if missing:
+            raise ProcessorError(
+                f"No Intune app category named {', '.join(missing)}; create it first"
+            )
+        # main() holds this same list object, so fixing the case in place
+        # carries through to the category assignment.
+        wanted[:] = [by_folded[c.casefold()] for c in wanted]
+        return existing
+
+    def create_app_categories(self, categories: list) -> list:
+        raise ProcessorError(f"Refusing to create Intune categories {categories}")
+
+    def get_current_app(self, displayname, version, odata_type) -> tuple:
+        result, data = None, {}
+        for item in self.get_matching_apps(displayname):
+            if item["displayName"] != displayname or item["@odata.type"] != odata_type:
+                continue
+            item_version = item.get("primaryBundleVersion") or item.get("buildNumber")
+            item["primaryBundleVersion"] = item_version
+            older = _version_key(item_version) < _version_key(version)
+            forced = bool(os.environ.get("INTUNE_FORCE"))
+            result, data = ("update" if older or forced else "current"), item
+        return result, data
 
     def obtain_accesstoken(
         self, client_id, client_secret, tenant_id, cert_path=None, cert_password=None

@@ -1,0 +1,68 @@
+# Helm, darwin-arm64, the release get.helm.sh names as latest. A single
+# executable, installed to /usr/local/bin, checked against the release's
+# published SHA-256.
+Description: Packages Helm for Intune.
+Identifier: com.github.charlespick.intune-apps.Helm
+MinimumVersion: "2.3"
+Input:
+  NAME: Helm
+  DISPLAY_NAME: Helm
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://get.helm.sh/helm-latest-version
+      re_pattern: v(?P<version>\d+\.\d+\.\d+)
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://get.helm.sh/helm-v%version%-darwin-arm64.tar.gz.sha256sum
+      re_pattern: (?P<helm_sha256>[0-9a-f]{64})
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://get.helm.sh/helm-v%version%-darwin-arm64.tar.gz
+      filename: "%NAME%-%version%.tar.gz"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%helm_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%RECIPE_CACHE_DIR%/unpacked/darwin-arm64/helm"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.Helm
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/helm, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Helm is the package manager for Kubernetes.
+      publisher: The Helm Authors
+      information_url: https://helm.sh/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Helm.png"
+      bundleId: com.github.charlespick.intune-apps.Helm
+      bundleVersion: "%version%"

@@ -1,0 +1,52 @@
+# Postman, the arm64 zip from Postman's download endpoint. The app goes into an
+# installer package for Intune.
+Description: Packages Postman for Intune.
+Identifier: com.github.charlespick.intune-apps.Postman
+MinimumVersion: "2.3"
+Input:
+  NAME: Postman
+  DISPLAY_NAME: Postman
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "https://dl.pstmn.io/api/version/latest?platform=osx_arm64&channel=stable"
+      re_pattern: '"version":"(?P<postman_version>[\d.]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%postman_version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://dl.pstmn.io/download/latest/osx_arm64
+      filename: "%NAME%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/Postman.app"
+      requirement: identifier "com.postmanlabs.mac" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "H7H8Q7M5CK"
+  - Processor: PlistReader
+    Arguments:
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/Postman.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/Postman.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Postman is a platform for designing, testing, documenting and collaborating on APIs.
+      publisher: Postman, Inc.
+      information_url: https://www.postman.com/
+      privacy_information_url: https://www.postman.com/legal/privacy-policy/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Postman.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

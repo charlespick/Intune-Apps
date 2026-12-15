@@ -1,0 +1,55 @@
+# balenaEtcher, the arm64 zip from the project's GitHub releases, checked
+# against GitHub's recorded SHA-256 and balena's signature. The app goes into
+# an installer package for Intune.
+Description: Packages balenaEtcher for Intune.
+Identifier: com.github.charlespick.intune-apps.BalenaEtcher
+MinimumVersion: "2.3"
+Input:
+  NAME: BalenaEtcher
+  DISPLAY_NAME: balenaEtcher
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: balena-io/etcher
+      asset_regex: Etcher-darwin-arm64-[\d.]+\.zip
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/Etcher.app"
+      requirement: identifier "io.balena.etcher" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "66H43P8FRG"
+  - Processor: PlistReader
+    Arguments:
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/Etcher.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/Etcher.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: balenaEtcher flashes OS images to SD cards and USB drives.
+      publisher: Balena Ltd.
+      information_url: https://etcher.balena.io/
+      privacy_information_url: https://www.balena.io/privacy-policy
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/BalenaEtcher.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

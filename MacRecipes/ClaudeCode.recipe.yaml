@@ -1,0 +1,72 @@
+# Claude Code, Anthropic's native darwin-arm64 build from the stable channel,
+# which runs about a week behind latest. A single executable, installed to
+# /usr/local/bin, checked against the release manifest's SHA-256 (the source
+# and check Anthropic's install.sh uses) and Anthropic's signature.
+#
+# Its built-in updater is not turned off here: run from /usr/local/bin it
+# installs a second, per-user copy under ~/.local.
+Description: Packages Claude Code for Intune.
+Identifier: com.github.charlespick.intune-apps.ClaudeCode
+MinimumVersion: "2.3"
+Input:
+  NAME: ClaudeCode
+  DISPLAY_NAME: Claude Code
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.claude.ai/claude-code-releases/stable
+      re_pattern: ^(?P<version>\d+\.\d+\.\d+)\s*$
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.claude.ai/claude-code-releases/%version%/manifest.json
+      re_pattern: '"darwin-arm64":\s*\{[^}]*"checksum":\s*"(?P<claude_sha256>[0-9a-f]{64})"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://downloads.claude.ai/claude-code-releases/%version%/darwin-arm64/claude
+      filename: claude
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%claude_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      requirement: identifier "com.anthropic.claude-code" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "Q6L2SF6YDW"
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.ClaudeCode
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/claude, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Claude Code is Anthropic's agentic coding tool for the terminal.
+      publisher: Anthropic, PBC
+      information_url: https://docs.claude.com/en/docs/claude-code/overview
+      privacy_information_url: https://www.anthropic.com/legal/privacy
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/ClaudeCode.png"
+      bundleId: com.github.charlespick.intune-apps.ClaudeCode
+      bundleVersion: "%version%"

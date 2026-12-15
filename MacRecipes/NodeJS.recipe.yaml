@@ -1,0 +1,49 @@
+# Node.js LTS, the newest LTS release in nodejs.org's release index. The
+# universal installer package is checked against the release's SHASUMS256.txt
+# and the OpenJS Foundation's signature. Detection is by its package receipt,
+# whose version keeps the leading "v".
+Description: Packages Node.js LTS for Intune.
+Identifier: com.github.charlespick.intune-apps.NodeJS
+MinimumVersion: "2.3"
+Input:
+  NAME: NodeJS
+  DISPLAY_NAME: Node.js LTS
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://nodejs.org/dist/index.json
+      re_pattern: '\{"version":"v(?P<version>[\d.]+)"[^{}]*"lts":"[^"]+"'
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://nodejs.org/dist/v%version%/SHASUMS256.txt
+      re_pattern: '(?P<node_sha256>[0-9a-f]{64})\s+node-v[\d.]+\.pkg'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "v%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://nodejs.org/dist/v%version%/node-v%version%.pkg
+      filename: "%NAME%-%version%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%node_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Node.js Foundation (HX7739G8FX)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: Node.js is a JavaScript runtime built on Chrome's V8 engine.
+      publisher: OpenJS Foundation
+      information_url: https://nodejs.org/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/NodeJS.png"
+      bundleId: org.nodejs.node.pkg
+      bundleVersion: "v%version%"

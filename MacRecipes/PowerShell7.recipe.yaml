@@ -1,0 +1,42 @@
+# PowerShell 7, Microsoft's signed arm64 installer package from the project's
+# GitHub releases, also checked against GitHub's recorded SHA-256.
+Description: Packages PowerShell 7 for Intune.
+Identifier: com.github.charlespick.intune-apps.PowerShell7
+MinimumVersion: "2.3"
+Input:
+  NAME: PowerShell7
+  DISPLAY_NAME: PowerShell 7
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: PowerShell/PowerShell
+      asset_regex: powershell-[\d.]+-osx-arm64\.pkg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Microsoft Corporation (UBF8T346G9)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: PowerShell 7 is a free, cross-platform, open-source shell and scripting language.
+      publisher: Microsoft Corporation
+      information_url: https://learn.microsoft.com/powershell/
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/PowerShell7.png"
+      bundleId: com.microsoft.powershell
+      bundleVersion: "%version%"

@@ -1,0 +1,41 @@
+# Fork, the Git client, from its Sparkle update feed. The app goes into an
+# installer package for Intune.
+Description: Packages Fork for Intune.
+Identifier: com.github.charlespick.intune-apps.Fork
+MinimumVersion: "2.3"
+Input:
+  NAME: Fork
+  DISPLAY_NAME: Fork
+Process:
+  - Processor: SparkleUpdateInfoProvider
+    Arguments:
+      appcast_url: https://git-fork.com/update/feed.xml
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Fork.app"
+      requirement: identifier "com.DanPristupov.Fork" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "Q6M7LEEA66"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Fork.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Fork is a fast and friendly Git client for Mac.
+      publisher: Fork
+      information_url: https://git-fork.com/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Fork.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

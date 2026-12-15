@@ -1,0 +1,41 @@
+# Discord, the vendor's signed universal disk image. The app goes into an
+# installer package for Intune.
+Description: Packages Discord for Intune.
+Identifier: com.github.charlespick.intune-apps.Discord
+MinimumVersion: "2.3"
+Input:
+  NAME: Discord
+  DISPLAY_NAME: Discord
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      version_url: https://discord.com/api/download?platform=osx
+      version_regex: '/osx/universal/(?P<version>[\d.]+)/'
+  - Processor: URLDownloader
+    Arguments:
+      url: https://discord.com/api/download?platform=osx
+      filename: "%NAME%.dmg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%/Discord.app"
+      requirement: identifier "com.hnc.Discord" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "53Q6R32WPB"
+  - Processor: AppDmgVersioner
+    Arguments:
+      dmg_path: "%pathname%"
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%pathname%/Discord.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Discord is a voice, video and text chat app for communities and friends.
+      publisher: Discord Inc.
+      information_url: https://discord.com/
+      privacy_information_url: https://discord.com/privacy
+      categories: [Collaboration & Social]
+      icon: "%ICONS_DIR%/Discord.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

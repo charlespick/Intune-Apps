@@ -1,0 +1,53 @@
+# Claude desktop app, the arm64 zip named in the update feed the app itself
+# reads on downloads.claude.ai. The claude.ai download redirect refuses GitHub's
+# runners. The app goes into an installer package for Intune.
+Description: Packages the Claude desktop app for Intune.
+Identifier: com.github.charlespick.intune-apps.Claude
+MinimumVersion: "2.3"
+Input:
+  NAME: Claude
+  DISPLAY_NAME: Claude
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.claude.ai/releases/darwin/arm64/RELEASES.json
+      re_pattern: '"url":\s*"(?P<claude_zip>https://downloads\.claude\.ai/releases/darwin/arm64/(?P<claude_version>[\d.]+)/Claude-[0-9a-f]+\.zip)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%claude_version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: "%claude_zip%"
+      filename: "%NAME%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
+      requirement: identifier "com.anthropic.claudefordesktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "Q6L2SF6YDW"
+  - Processor: PlistReader
+    Arguments:
+      info_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
+      plist_keys:
+        CFBundleIdentifier: bundleid
+        CFBundleShortVersionString: version
+  - Processor: AppPkgCreator
+    Arguments:
+      app_path: "%RECIPE_CACHE_DIR%/unpacked/Claude.app"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Claude is Anthropic's AI assistant.
+      publisher: Anthropic, PBC
+      information_url: https://claude.ai/download
+      privacy_information_url: https://www.anthropic.com/legal/privacy
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/claude.png"
+      bundleId: "%bundleid%"
+      bundleVersion: "%version%"

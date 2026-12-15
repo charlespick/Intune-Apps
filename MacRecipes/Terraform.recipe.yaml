@@ -1,0 +1,72 @@
+# HashiCorp Terraform, darwin-arm64, the latest release in HashiCorp's release
+# API. A single executable, installed to /usr/local/bin, checked against the
+# release's SHA256SUMS and HashiCorp's signature on the binary.
+Description: Packages HashiCorp Terraform for Intune.
+Identifier: com.github.charlespick.intune-apps.Terraform
+MinimumVersion: "2.3"
+Input:
+  NAME: Terraform
+  DISPLAY_NAME: HashiCorp Terraform
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://api.releases.hashicorp.com/v1/releases/terraform/latest
+      re_pattern: '"version":"(?P<version>\d+\.\d+\.\d+)"'
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://releases.hashicorp.com/terraform/%version%/terraform_%version%_SHA256SUMS
+      re_pattern: '(?P<terraform_sha256>[0-9a-f]{64})\s+terraform_[\d.]+_darwin_arm64\.zip'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://releases.hashicorp.com/terraform/%version%/terraform_%version%_darwin_arm64.zip
+      filename: "%NAME%-%version%.zip"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%terraform_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/unpacked"
+      purge_destination: true
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%RECIPE_CACHE_DIR%/unpacked/terraform"
+      requirement: anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "D38WU7D763"
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Copier
+    Arguments:
+      source_path: "%RECIPE_CACHE_DIR%/unpacked/terraform"
+      destination_path: "%pkgroot%/usr/local/bin"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.Terraform
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+          - {path: usr/local/bin/terraform, user: root, group: wheel, mode: "0755"}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: Terraform is an infrastructure as code tool for building, changing and versioning infrastructure.
+      publisher: HashiCorp
+      information_url: https://developer.hashicorp.com/terraform
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/Terraform.png"
+      bundleId: com.github.charlespick.intune-apps.Terraform
+      bundleVersion: "%version%"

@@ -1,0 +1,50 @@
+# Mozilla Firefox, Mozilla's signed installer package (en-US, universal).
+Description: Packages Mozilla Firefox for Intune.
+Identifier: com.github.charlespick.intune-apps.Firefox
+MinimumVersion: "2.3"
+Input:
+  NAME: Firefox
+  DISPLAY_NAME: Mozilla Firefox
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://product-details.mozilla.org/1.0/firefox_versions.json
+      re_pattern: '"LATEST_FIREFOX_VERSION":\s*"(?P<firefox_version>[\d.]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%firefox_version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://download.mozilla.org/?product=firefox-pkg-latest-ssl&os=osx&lang=en-US
+      filename: "%NAME%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Mozilla Corporation (43AQ936H96)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: FlatPkgUnpacker
+    Arguments:
+      flat_pkg_path: "%pathname%"
+      destination_path: "%RECIPE_CACHE_DIR%/expanded"
+      purge_destination: true
+      skip_payload: true
+  - Processor: URLTextSearcher
+    Arguments:
+      url: file://%RECIPE_CACHE_DIR%/expanded/Firefox.pkg/PackageInfo
+      re_pattern: id="org\.mozilla\.firefox" CFBundleShortVersionString="(?P<version>[^"]+)"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: Browse the web freely, with Mozilla's Firefox.
+      publisher: Mozilla
+      information_url: https://www.mozilla.org/firefox/
+      privacy_information_url: https://www.mozilla.org/privacy/firefox/
+      categories: [Productivity]
+      icon: "%ICONS_DIR%/Firefox.png"
+      bundleId: org.mozilla.firefox
+      bundleVersion: "%version%"

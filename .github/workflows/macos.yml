@@ -1,48 +1,52 @@
 name: Package and publish (macOS)
 
-# Prototype: runs the AutoPkg recipes in MacRecipes/ and uploads to Intune with
+# Runs the AutoPkg recipes in MacRecipes/ and uploads to Intune with
 # almenscorner/intune-uploader, signing in through workload identity federation
-# (MacRecipes/Processors/IntuneAppUploaderWIF.py) instead of a client secret.
+# (MacRecipes/Processors/IntuneAppUploaderWIF.py). Pull requests run every
+# recipe as a dry run in the dry-run environment, which has no secrets and no
+# federated credential, and stop before the upload.
 
 on:
   push:
     branches: [main]
     paths: [MacRecipes/**, .github/workflows/macos.yml]
+  pull_request:
+    branches: [main]
+    paths: [MacRecipes/**, .github/workflows/macos.yml]
   schedule:
     - cron: "30 6 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Build and upload every app, even versions Intune already has
+        type: boolean
+        default: false
 
 permissions: {}
 
 concurrency:
-  group: autopkg
+  group: autopkg-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
   package:
     runs-on: macos-26
-    timeout-minutes: 120
-    # Same federated credential as yardstick.yml: repo:<owner>/<repo>:environment:intune.
-    environment: intune
+    timeout-minutes: 180
+    # The federated credential's subject is repo:<owner>/<repo>:environment:intune.
+    environment: ${{ github.event_name == 'pull_request' && 'dry-run' || 'intune' }}
     permissions:
       contents: read
       id-token: write
     env:
       AUTOPKG_VERSION: 3.0.0
       AUTOPKG_SHA256: cd554cc4b807dec7fb0aee73fe9ab0cddf764e215fb6f10c1b7f7d263c52f8cf
-      AUTOPKG_RECIPES_REF: 62b6e3602e4668405343ee27199832331b9de726
       INTUNE_UPLOADER_REF: 3b90b47f5902cc16c901962a61640d6bc767626a
+      INTUNE_DRY_RUN: ${{ github.event_name == 'pull_request' && '1' || '' }}
+      INTUNE_FORCE: ${{ inputs.force && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: config
-          persist-credentials: false
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: autopkg/recipes
-          ref: ${{ env.AUTOPKG_RECIPES_REF }}
-          path: autopkg-recipes
           persist-credentials: false
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,6 +59,8 @@ jobs:
       - name: Install AutoPkg
         run: |
           set -euo pipefail
+          # Spotlight indexing mounted disk images keeps them busy, so ejecting them fails.
+          sudo mdutil -a -i off
           pkg="$RUNNER_TEMP/autopkg-$AUTOPKG_VERSION.pkg"
           curl -fsSL -o "$pkg" "https://github.com/autopkg/autopkg/releases/download/v$AUTOPKG_VERSION/autopkg-$AUTOPKG_VERSION.pkg"
           echo "$AUTOPKG_SHA256  $pkg" | shasum -a 256 -c -
@@ -63,22 +69,61 @@ jobs:
             --require-hashes --no-deps --only-binary :all: -r config/MacRecipes/requirements.txt
           autopkg version
 
+      - name: Download icons
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          TENANT_ID: ${{ secrets.TENANT_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          ICONS_CONTAINER_URL: ${{ secrets.ICONS_CONTAINER_URL }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $idToken = (Invoke-RestMethod "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" `
+            -Headers @{ Authorization = "Bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" }).value
+          Write-Host "::add-mask::$idToken"
+          $token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$env:TENANT_ID/oauth2/v2.0/token" -Body @{
+            client_id             = $env:CLIENT_ID
+            scope                 = 'https://storage.azure.com/.default'
+            grant_type            = 'client_credentials'
+            client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
+            client_assertion      = $idToken
+          }).access_token
+          Write-Host "::add-mask::$token"
+
+          $container = $env:ICONS_CONTAINER_URL.TrimEnd('/')
+          $headers = @{ Authorization = "Bearer $token"; 'x-ms-version' = '2023-11-03' }
+          $dest = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/autopkg/icons" -Force
+          $marker = ''
+          $count = 0
+          do {
+            $page = Invoke-WebRequest "$container`?restype=container&comp=list&marker=$([uri]::EscapeDataString($marker))" -Headers $headers
+            $xml = [xml]($page.Content.TrimStart([char]0xFEFF))
+            foreach ($name in $xml.EnumerationResults.Blobs.Blob.Name) {
+              if ($name -match '[\\/]') { throw "Icon blob '$name' is in a folder; keep the container flat" }
+              Invoke-WebRequest "$container/$([uri]::EscapeDataString($name))" -Headers $headers -OutFile (Join-Path $dest $name)
+              $count++
+            }
+            $marker = $xml.EnumerationResults.NextMarker
+          } while ($marker)
+          Write-Host "Downloaded $count icon(s)"
+
       - name: Configure AutoPkg
         env:
           TENANT_ID: ${{ secrets.TENANT_ID }}
           CLIENT_ID: ${{ secrets.CLIENT_ID }}
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/autopkg/cache" "$RUNNER_TEMP/autopkg/overrides"
-          # Preferences become recipe variables, so TENANT_ID and CLIENT_ID reach the uploader here.
+          mkdir -p "$RUNNER_TEMP/autopkg/cache" "$RUNNER_TEMP/autopkg/overrides" "$RUNNER_TEMP/autopkg/icons"
+          # Preferences become recipe variables, so TENANT_ID, CLIENT_ID and ICONS_DIR reach the recipes here.
           /usr/local/autopkg/python - <<'EOF'
           import json, os
           ws, tmp = os.environ["GITHUB_WORKSPACE"], os.environ["RUNNER_TEMP"]
           prefs = {
-              "RECIPE_SEARCH_DIRS": [f"{ws}/config/MacRecipes", f"{ws}/autopkg-recipes"],
+              "RECIPE_SEARCH_DIRS": [f"{ws}/config/MacRecipes"],
               "RECIPE_OVERRIDE_DIRS": [f"{tmp}/autopkg/overrides"],
               "RECIPE_MAP_PATH": f"{tmp}/autopkg/recipe_map.json",
               "CACHE_DIR": f"{tmp}/autopkg/cache",
+              "ICONS_DIR": f"{tmp}/autopkg/icons",
               "TENANT_ID": os.environ["TENANT_ID"],
               "CLIENT_ID": os.environ["CLIENT_ID"],
           }
@@ -90,9 +135,25 @@ jobs:
       - name: Run recipes
         env:
           INTUNE_UPLOADER_DIR: ${{ github.workspace }}/intune-uploader/IntuneUploader
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           shopt -s nullglob
           recipes=(config/MacRecipes/*.recipe.yaml)
           if [ ${#recipes[@]} -eq 0 ]; then echo "No recipes in MacRecipes/"; exit 0; fi
-          autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "${recipes[@]}"
+          # A recipe that fails is run once more: hosted runners sometimes can't eject a disk image.
+          # Each recipe's cache goes once it's done, so the disk never holds every app twice.
+          failed=()
+          for recipe in "${recipes[@]}"; do
+            name=$(basename "$recipe" .recipe.yaml)
+            echo "::group::$name"
+            autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
+              autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
+              failed+=("$name")
+            rm -rf "$RUNNER_TEMP/autopkg/cache/com.github.charlespick.intune-apps.$name"
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::Failed: ${failed[*]}"
+            exit 1
+          fi

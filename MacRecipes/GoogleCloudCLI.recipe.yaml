@@ -1,0 +1,149 @@
+# Google Cloud CLI (gcloud, gsutil, bq and the Docker and Git credential
+# helpers). Google's current darwin-arm archive, checked against the SHA-256 on
+# Google's install page, unpacked to /usr/local/google-cloud-sdk with launchers
+# in /usr/local/bin. The release feed's version decides whether to build; the
+# archive's VERSION file is what gets packaged.
+#
+# The archive carries no Python, and Google's interactive installer adds one
+# per user, so this bundles a CPython build from Astral's
+# python-build-standalone, checked against GitHub's recorded SHA-256, at the
+# minor version that installer uses (PYTHON_VERSION in python_manager.py).
+# gcloud's own launcher only picks up a bundled Python on x86_64 and aarch64
+# (macOS says arm64), so the launchers set CLOUDSDK_PYTHON. The installation's
+# properties turn off usage reporting and the update check.
+Description: Packages the Google Cloud CLI for Intune.
+Identifier: com.github.charlespick.intune-apps.GoogleCloudCLI
+MinimumVersion: "2.3"
+Input:
+  NAME: GoogleCloudCLI
+  DISPLAY_NAME: Google Cloud CLI
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json
+      re_pattern: '"version":\s*"(?P<version>\d+\.\d+\.\d+)"\s*\}\s*$'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-darwin-arm.tar.gz
+      filename: "%NAME%-%version%.tar.gz"
+  - Processor: EndOfCheckPhase
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://docs.cloud.google.com/sdk/docs/install-sdk
+      re_pattern: 'google-cloud-cli-darwin-arm\.tar\.gz\s*</a>(?:(?!</tr>)[\s\S])*?(?P<gcloud_sha256>[0-9a-f]{64})'
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%gcloud_sha256%"
+  - Processor: PkgRootCreator
+    Arguments:
+      pkgroot: "%RECIPE_CACHE_DIR%/pkgroot"
+      pkgdirs:
+        usr: "0755"
+        usr/local: "0755"
+        usr/local/bin: "0755"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local"
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "file://%pkgroot%/usr/local/google-cloud-sdk/VERSION"
+      re_pattern: ^(?P<version>\d+\.\d+\.\d+)\s*$
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "file://%pkgroot%/usr/local/google-cloud-sdk/lib/googlecloudsdk/core/updater/python_manager.py"
+      re_pattern: PYTHON_VERSION = '(?P<gcloud_python>3\.\d+)'
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: astral-sh/python-build-standalone
+      tag_regex: \d{8}
+      asset_regex: cpython-%gcloud_python%\.\d+\+\d+-aarch64-apple-darwin-install_only_stripped\.tar\.gz
+  - Processor: URLDownloader
+    Arguments:
+      filename: python.tar.gz
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: Unarchiver
+    Arguments:
+      archive_path: "%pathname%"
+      destination_path: "%pkgroot%/usr/local/google-cloud-sdk/platform"
+  - Processor: FileMover
+    Arguments:
+      source: "%pkgroot%/usr/local/google-cloud-sdk/platform/python"
+      target: "%pkgroot%/usr/local/google-cloud-sdk/platform/bundledpythonunix"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/google-cloud-sdk/properties"
+      file_content: |
+        [core]
+        disable_usage_reporting = True
+
+        [component_manager]
+        disable_update_check = True
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/gcloud"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/gcloud "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/gsutil"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/gsutil "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/bq"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/bq "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/docker-credential-gcloud"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/docker-credential-gcloud "$@"
+  - Processor: FileCreator
+    Arguments:
+      file_path: "%pkgroot%/usr/local/bin/git-credential-gcloud.sh"
+      file_mode: "0755"
+      file_content: |
+        #!/bin/sh
+        export CLOUDSDK_PYTHON="${CLOUDSDK_PYTHON:-/usr/local/google-cloud-sdk/platform/bundledpythonunix/bin/python3}"
+        exec /usr/local/google-cloud-sdk/bin/git-credential-gcloud.sh "$@"
+  - Processor: PkgCreator
+    Arguments:
+      pkg_request:
+        id: com.github.charlespick.intune-apps.GoogleCloudCLI
+        version: "%version%"
+        pkgroot: "%pkgroot%"
+        pkgdir: "%RECIPE_CACHE_DIR%"
+        pkgname: "%NAME%-%version%"
+        chown:
+          - {path: usr, user: root, group: wheel}
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+    Arguments:
+      app_file: "%pkg_path%"
+      displayname: "%DISPLAY_NAME%"
+      description: The Google Cloud CLI (gcloud, gsutil and bq) manages Google Cloud resources from the command line.
+      publisher: Google LLC
+      information_url: https://cloud.google.com/sdk
+      privacy_information_url: https://policies.google.com/privacy
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/GoogleCloudCLI.png"
+      bundleId: com.github.charlespick.intune-apps.GoogleCloudCLI
+      bundleVersion: "%version%"

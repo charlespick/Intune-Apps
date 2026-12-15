@@ -1,9 +1,10 @@
 # Intune-Apps
 
 Recipes for packaging Windows apps as Intune Win32 apps with
-[Yardstick](https://github.com/jeffpearson1/Yardstick). Each recipe finds the
-latest release, downloads it, checks it and builds the Intune package, so you can
-drop them into your own Yardstick setup.
+[Yardstick](https://github.com/jeffpearson1/Yardstick), and macOS apps with
+[AutoPkg](#macos-apps). Each recipe finds the latest release, downloads it,
+checks it and builds the Intune package, so you can drop them into your own
+setup.
 
 Most are developer and admin tools (cloud CLIs, Kubernetes tools, Git and its
 clients, editors, runtimes, RSAT), with ARM64 variants where the vendor ships
@@ -54,19 +55,53 @@ not just that a file exists.
 The recipes target the Yardstick version pinned as `ENGINE_REF` in
 [`yardstick.yml`](.github/workflows/yardstick.yml), with its tag in a comment.
 
-## macOS apps (prototype)
+## macOS apps
 
 [`MacRecipes/`](MacRecipes/) holds [AutoPkg](https://github.com/autopkg/autopkg)
-recipes for macOS apps. [`macos.yml`](.github/workflows/macos.yml) runs them on a
-GitHub-hosted macOS runner and uploads them to Intune with
-[intune-uploader](https://github.com/almenscorner/intune-uploader).
+recipes for Apple Silicon Macs. [`macos.yml`](.github/workflows/macos.yml) runs
+them daily on a GitHub-hosted macOS runner and uploads new versions to Intune with
+[intune-uploader](https://github.com/almenscorner/intune-uploader). Pull requests
+run every recipe as a dry run that stops before the upload.
 
-The uploader normally signs in with a client secret or certificate.
-`MacRecipes/Processors/IntuneAppUploaderWIF.py` subclasses it and replaces only the
-sign-in: it exchanges the job's GitHub OIDC token for a Microsoft Graph token, the
-same workload identity federation the Windows workflow uses. AutoPkg, the core
-recipes and intune-uploader are pinned to exact versions, and the extra Python
-packages are hash-locked in `MacRecipes/requirements.txt`.
+- **Self-contained.** Each recipe downloads, checks, packages and uploads in one
+  file, with no parent recipes from other repos. They use AutoPkg's own
+  processors plus a few small ones in
+  [`MacRecipes/Processors/`](MacRecipes/Processors/).
+- **Verified downloads.** Every recipe checks the publisher's Developer ID
+  signature (pinned to its Team ID), the publisher's SHA-256, or both. GitHub
+  release assets are checked against the digest the GitHub API records.
+- **Everything as a package.** A vendor's signed PKG goes to Intune unchanged.
+  Apps that ship in a DMG or zip are put, untouched and still signed by the
+  vendor, in a package that installs them to `/Applications`, so Intune updates
+  them even where they're only Available. Apps whose own
+  updater runs as root, so it works without admin rights, are detected without
+  a version; every other app is detected by version and kept current by Intune.
+- **CLIs as packages.** Tools that ship as a bare executable or archive are
+  built into a package that installs them to `/usr/local/bin`. The Azure CLI and
+  the Google Cloud CLI ship as their vendors' archives with no Python, so each
+  gets its own [python-build-standalone](https://github.com/astral-sh/python-build-standalone)
+  build at the version the vendor's launcher or installer expects.
+- **Pinned tooling.** AutoPkg and intune-uploader are pinned to exact versions,
+  and the extra Python packages are hash-locked in `MacRecipes/requirements.txt`.
+
+Each recipe first works out the version it would upload, from the vendor's
+feed or API, and `IntuneVersionGate.py` stops it there if Intune already has
+that version, so a day with no releases downloads almost nothing. The few
+apps whose vendors publish no version before download are always rebuilt; the
+uploader still skips them when Intune is current. A manual run with `force`
+rebuilds everything.
+
+`IntuneAppUploaderWIF.py` subclasses the uploader. It signs in by exchanging the
+job's GitHub OIDC token for a Microsoft Graph token, the same workload identity
+federation the Windows workflow uses, instead of a client secret. It also
+compares versions numerically, assigns existing Intune categories by name
+without creating any, and skips a missing icon.
+
+To use these recipes, put the `MacRecipes/` folder in your `RECIPE_SEARCH_DIRS`,
+and set `ICONS_DIR`, `TENANT_ID` and `CLIENT_ID` in your AutoPkg preferences.
+Recipes for apps that need settings to be useful, such as the Cloudflare One
+Client, say so in their header; deliver those settings with a configuration
+profile.
 
 ## My own deployment
 
