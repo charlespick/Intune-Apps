@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Fork
   DISPLAY_NAME: Fork
+  DESCRIPTION: Fork is a fast and friendly Git client for Mac.
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
@@ -13,6 +14,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
@@ -32,10 +34,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Fork is a fast and friendly Git client for Mac.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Fork
       information_url: https://git-fork.com/
-      categories: [Development & Design]
+      categories: [development & design]
       icon: "%ICONS_DIR%/Fork.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

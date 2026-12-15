@@ -7,6 +7,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: RancherDesktop
   DISPLAY_NAME: Rancher Desktop
+  DESCRIPTION: Build, inspect and run containers on your computer. Rancher Desktop works with the familiar docker and docker compose commands and can run a local Kubernetes cluster.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -15,6 +16,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
@@ -37,10 +39,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Rancher Desktop runs Kubernetes and container management on the desktop.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: SUSE
       information_url: https://rancherdesktop.io/
-      categories: [Development & Design]
+      categories: [development & design]
       icon: "%ICONS_DIR%/RancherDesktop.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

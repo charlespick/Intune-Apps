@@ -5,6 +5,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Firefox
   DISPLAY_NAME: Mozilla Firefox
+  DESCRIPTION: 'Browse the web freely, with Mozilla''s Firefox.'
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -13,6 +14,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%firefox_version%"
   - Processor: URLDownloader
     Arguments:
@@ -40,11 +42,12 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: Browse the web freely, with Mozilla's Firefox.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Mozilla
       information_url: https://www.mozilla.org/firefox/
       privacy_information_url: https://www.mozilla.org/privacy/firefox/
-      categories: [Productivity]
+      categories: [productivity]
       icon: "%ICONS_DIR%/Firefox.png"
       bundleId: org.mozilla.firefox
       bundleVersion: "%version%"

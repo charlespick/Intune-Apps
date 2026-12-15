@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: PowerShell7
   DISPLAY_NAME: PowerShell 7
+  DESCRIPTION: PowerShell 7 is a free, cross-platform, open-source shell and scripting language.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -14,6 +15,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
@@ -33,10 +35,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: PowerShell 7 is a free, cross-platform, open-source shell and scripting language.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/powershell/
-      categories: [Computer management]
+      categories: [computer management]
       icon: "%ICONS_DIR%/PowerShell7.png"
       bundleId: com.microsoft.powershell
       bundleVersion: "%version%"

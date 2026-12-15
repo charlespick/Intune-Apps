@@ -8,6 +8,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: GoogleChrome
   DISPLAY_NAME: Google Chrome
+  DESCRIPTION: Google Chrome is a fast, secure web browser from Google.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -16,6 +17,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%chrome_version%"
   - Processor: URLDownloader
     Arguments:
@@ -43,11 +45,12 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: Google Chrome is a fast, secure web browser from Google.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Google
       information_url: https://www.google.com/chrome/
       privacy_information_url: https://policies.google.com/privacy
-      categories: [Productivity]
+      categories: [productivity]
       icon: "%ICONS_DIR%/GoogleChrome.png"
       bundleId: com.google.Chrome
       bundleVersion: "%version%"

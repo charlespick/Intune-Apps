@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Postman
   DISPLAY_NAME: Postman
+  DESCRIPTION: Postman is a platform for designing, testing, documenting and collaborating on APIs.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -14,6 +15,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%postman_version%"
   - Processor: URLDownloader
     Arguments:
@@ -42,11 +44,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Postman is a platform for designing, testing, documenting and collaborating on APIs.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Postman, Inc.
       information_url: https://www.postman.com/
       privacy_information_url: https://www.postman.com/legal/privacy-policy/
-      categories: [Development & Design]
+      categories: [development & design]
       icon: "%ICONS_DIR%/Postman.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

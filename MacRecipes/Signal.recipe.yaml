@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Signal
   DISPLAY_NAME: Signal
+  DESCRIPTION: Signal is a private messenger for text, voice and video.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -18,6 +19,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%signal_version%"
   - Processor: URLDownloader
     Arguments:
@@ -38,11 +40,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Signal is a private messenger for text, voice and video.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Signal Messenger, LLC
       information_url: https://signal.org/
       privacy_information_url: https://signal.org/legal/
-      categories: [Collaboration & Social]
+      categories: [collaboration & social]
       icon: "%ICONS_DIR%/Signal.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

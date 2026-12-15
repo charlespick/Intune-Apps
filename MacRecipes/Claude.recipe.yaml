@@ -7,6 +7,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Claude
   DISPLAY_NAME: Claude
+  DESCRIPTION: Claude is an AI assistant for learning, coding, file work, and agentic workflows.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -15,6 +16,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%claude_version%"
   - Processor: URLDownloader
     Arguments:
@@ -43,11 +45,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Claude is Anthropic's AI assistant.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Anthropic, PBC
       information_url: https://claude.ai/download
       privacy_information_url: https://www.anthropic.com/legal/privacy
-      categories: [Productivity]
+      categories: [productivity]
       icon: "%ICONS_DIR%/claude.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

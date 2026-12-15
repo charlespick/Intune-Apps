@@ -6,10 +6,12 @@ MinimumVersion: "2.3"
 Input:
   NAME: Discord
   DISPLAY_NAME: Discord
+  DESCRIPTION: Discord is a voice, video and text chat app for communities and friends.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       version_url: https://discord.com/api/download?platform=osx
       version_regex: '/osx/universal/(?P<version>[\d.]+)/'
   - Processor: URLDownloader
@@ -31,11 +33,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Discord is a voice, video and text chat app for communities and friends.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Discord Inc.
       information_url: https://discord.com/
       privacy_information_url: https://discord.com/privacy
-      categories: [Collaboration & Social]
+      categories: [collaboration & social]
       icon: "%ICONS_DIR%/Discord.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

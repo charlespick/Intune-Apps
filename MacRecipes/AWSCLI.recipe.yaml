@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: AWSCLI
   DISPLAY_NAME: AWS CLI v2
+  DESCRIPTION: The AWS CLI is a command-line tool for managing Amazon Web Services. Relaunch your terminal after installation to use it.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -14,6 +15,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%aws_version%"
   - Processor: URLDownloader
     Arguments:
@@ -41,10 +43,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: The AWS CLI is a command-line tool for managing Amazon Web Services.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Amazon Web Services, Inc.
       information_url: https://aws.amazon.com/cli/
-      categories: [Development & Design]
+      categories: [development & design]
       icon: "%ICONS_DIR%/AWSCLI.png"
       bundleId: com.amazon.aws.cli2
       bundleVersion: "%version%"

@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Cyberduck
   DISPLAY_NAME: Cyberduck
+  DESCRIPTION: Cyberduck is a libre server and cloud storage browser for FTP, SFTP, WebDAV, Amazon S3, OpenStack Swift, Backblaze B2, Azure, and other services.
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
@@ -13,6 +14,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
@@ -40,11 +42,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Cyberduck is a libre server and cloud storage browser for FTP, SFTP, WebDAV, Amazon S3, OpenStack Swift, Backblaze B2, Azure, and other services.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: iterate GmbH
       information_url: https://cyberduck.io/
       privacy_information_url: https://cyberduck.io/privacy/
-      categories: [Productivity]
+      categories: [productivity]
       icon: "%ICONS_DIR%/Cyberduck.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

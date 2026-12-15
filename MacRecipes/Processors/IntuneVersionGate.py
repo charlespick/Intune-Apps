@@ -13,8 +13,13 @@ this display name. If that app's version matches, comparing only the numbers in
 each, the recipe stops. Anything else lets it carry on: a different version, no
 such app, or a version written another way, which costs a download but uploads
 nothing. With INTUNE_DRY_RUN or INTUNE_FORCE set it never stops the recipe.
+
+Given a description, the gate also updates that app's description in Intune
+when it stops the recipe, as IntuneAppUploader's sync_metadata does for an app
+that reaches it.
 """
 
+import json
 import os
 import re
 import sys
@@ -40,6 +45,10 @@ class IntuneVersionGate(IntuneUploaderBase):
         "intune_version": {
             "required": False,
             "description": "The bundleVersion the recipe will upload.",
+        },
+        "description": {
+            "required": False,
+            "description": "The app's Intune description, kept in sync when the recipe stops.",
         },
         "version_url": {
             "required": False,
@@ -77,19 +86,40 @@ class IntuneVersionGate(IntuneUploaderBase):
             "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps"
         )
         self.token = self.obtain_accesstoken(self.env["CLIENT_ID"], self.env["TENANT_ID"])
-        stored = [
-            item.get("primaryBundleVersion") or item.get("buildNumber")
+        apps = [
+            item
             for item in self.get_matching_apps(displayname)
             if item["displayName"] == displayname and item["@odata.type"] == _ODATA_TYPE
         ]
-        if any(version_key(s) == version_key(version) for s in stored):
+        stored = [item.get("primaryBundleVersion") or item.get("buildNumber") for item in apps]
+        current = [
+            item for item, s in zip(apps, stored) if version_key(s) == version_key(version)
+        ]
+        if current:
             self.output(f"Intune already has '{displayname}' {version}; stopping")
+            self._sync_description(current)
             self.env["stop_processing_recipe"] = True
             return
         self.output(
             f"Intune has '{displayname}' {', '.join(map(str, stored)) or 'nowhere'}; "
             f"building {version}"
         )
+
+    def _sync_description(self, apps):
+        description = self.env.get("description")
+        if not description:
+            return
+        for app in apps:
+            if (app.get("description") or "") == description:
+                continue
+            self.output(f"Updating the description of '{app['displayName']}'")
+            self.makeapirequestPatch(
+                f"{self.BASE_ENDPOINT}/{app['id']}",
+                self.token,
+                "",
+                json.dumps({"@odata.type": app["@odata.type"], "description": description}),
+                204,
+            )
 
 
 if __name__ == "__main__":

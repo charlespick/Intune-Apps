@@ -7,6 +7,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: DBeaver
   DISPLAY_NAME: DBeaver
+  DESCRIPTION: DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -16,6 +17,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
@@ -38,11 +40,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: DBeaver Corp
       information_url: https://dbeaver.io/
       privacy_information_url: https://dbeaver.com/privacy/
-      categories: [Data management, Development & Design]
+      categories: [data management, development & design]
       icon: "%ICONS_DIR%/DBeaver.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

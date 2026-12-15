@@ -6,6 +6,7 @@ MinimumVersion: "2.3"
 Input:
   NAME: Lens
   DISPLAY_NAME: Lens
+  DESCRIPTION: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -18,6 +19,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
+      description: "%DESCRIPTION%"
       intune_version: "%lens_version%"
   - Processor: URLDownloader
     Arguments:
@@ -38,11 +40,12 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
+      description: "%DESCRIPTION%"
+      sync_metadata: true
       publisher: Mirantis, Inc.
       information_url: https://k8slens.dev/
       privacy_information_url: https://www.mirantis.com/company/privacy-policy/
-      categories: [Development & Design]
+      categories: [development & design]
       icon: "%ICONS_DIR%/MirantisLens.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
