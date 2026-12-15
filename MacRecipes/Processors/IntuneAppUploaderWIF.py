@@ -12,6 +12,8 @@ upstream:
 - Categories match existing Intune categories ignoring case, and a missing one
   fails the run instead of being created.
 - A missing icon file is skipped with a warning instead of failing the upload.
+- The package upload stops at the first piece Azure storage refuses, and its
+  errors give storage's status and error code and how long the upload had run.
 - With INTUNE_DRY_RUN set in the environment, it reports what it would upload
   and stops before signing in. With INTUNE_FORCE set, it uploads the package
   even when Intune already has that version.
@@ -21,9 +23,11 @@ holds IntuneAppUploader.py). The job needs `permissions: id-token: write`, and t
 Entra app registration needs a federated credential whose subject matches the job.
 """
 
+import base64
 import os
 import re
 import sys
+import time
 
 import requests
 from autopkglib import ProcessorError
@@ -98,6 +102,45 @@ class IntuneAppUploaderWIF(IntuneAppUploader):
             forced = bool(os.environ.get("INTUNE_FORCE"))
             result, data = ("update" if older or forced else "current"), item
         return result, data
+
+    def create_blocklist(self, file_path: str, azure_storage_uri: str) -> None:
+        started = time.monotonic()
+
+        def fail(what, response):
+            # Never log the URI or the response body: both can carry the SAS signature.
+            raise ProcessorError(
+                f"{what}: HTTP {response.status_code} "
+                f"{response.headers.get('x-ms-error-code', '')} "
+                f"after {time.monotonic() - started:.0f}s".replace("  ", " ")
+            )
+
+        block_ids = []
+        with requests.Session() as session, open(file_path, "rb") as f:
+            while chunk := f.read(6 * 1024 * 1024):
+                block_id = base64.b64encode(f"block-{len(block_ids):04}".encode()).decode()
+                response = session.put(
+                    f"{azure_storage_uri}&comp=block&blockid={block_id}",
+                    headers={"x-ms-blob-type": "BlockBlob"},
+                    data=chunk,
+                    timeout=300,
+                )
+                if response.status_code != 201:
+                    fail(f"Azure storage refused block {len(block_ids)}", response)
+                block_ids.append(block_id)
+
+            block_list = "".join(f"<Latest>{b}</Latest>" for b in block_ids)
+            response = session.put(
+                f"{azure_storage_uri}&comp=blocklist",
+                headers={"Content-Type": "application/xml"},
+                data=f"<BlockList>{block_list}</BlockList>",
+                timeout=_TIMEOUT,
+            )
+            if response.status_code != 201:
+                fail(f"Azure storage refused the list of {len(block_ids)} blocks", response)
+        self.output(
+            f"Uploaded {len(block_ids)} blocks in {time.monotonic() - started:.0f}s",
+            verbose_level=2,
+        )
 
     def obtain_accesstoken(
         self, client_id, client_secret, tenant_id, cert_path=None, cert_password=None
