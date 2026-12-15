@@ -53,6 +53,8 @@ jobs:
       - name: Install AutoPkg
         run: |
           set -euo pipefail
+          # Spotlight indexing mounted disk images keeps them busy, so ejecting them fails.
+          sudo mdutil -a -i off
           pkg="$RUNNER_TEMP/autopkg-$AUTOPKG_VERSION.pkg"
           curl -fsSL -o "$pkg" "https://github.com/autopkg/autopkg/releases/download/v$AUTOPKG_VERSION/autopkg-$AUTOPKG_VERSION.pkg"
           echo "$AUTOPKG_SHA256  $pkg" | shasum -a 256 -c -
@@ -133,16 +135,16 @@ jobs:
           shopt -s nullglob
           recipes=(config/MacRecipes/*.recipe.yaml)
           if [ ${#recipes[@]} -eq 0 ]; then echo "No recipes in MacRecipes/"; exit 0; fi
-          # One recipe at a time, clearing its cache after: the runner's disk can't hold every app twice.
+          # A recipe that fails is run once more: hosted runners sometimes can't eject a disk image.
           failed=()
           for recipe in "${recipes[@]}"; do
             name=$(basename "$recipe" .recipe.yaml)
             echo "::group::$name"
-            autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" || failed+=("$name")
-            rm -rf "$RUNNER_TEMP/autopkg/cache/com.github.charlespick.intune-apps.$name"
+            autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
+              autopkg run --prefs "$RUNNER_TEMP/autopkg/prefs.json" -v "$recipe" ||
+              failed+=("$name")
             echo "::endgroup::"
           done
-          df -h "$RUNNER_TEMP" | tail -1
           if [ ${#failed[@]} -gt 0 ]; then
             echo "::error::Failed: ${failed[*]}"
             exit 1
