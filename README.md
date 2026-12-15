@@ -88,8 +88,7 @@ feed or API, and `IntuneVersionGate.py` stops it there if Intune already has
 that version, so a day with no releases downloads almost nothing. The few
 apps whose vendors publish no version before download are always rebuilt; the
 uploader still skips them when Intune is current. A manual run with `force`
-rebuilds everything. An app's description is kept in sync with its recipe
-either way, without rebuilding it.
+rebuilds everything.
 
 `IntuneAppUploader.py` and its `IntuneUploaderLib/` are a fork of
 [intune-uploader](https://github.com/almenscorner/intune-uploader) by Tobias

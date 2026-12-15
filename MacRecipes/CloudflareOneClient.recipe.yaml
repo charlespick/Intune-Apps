@@ -13,7 +13,6 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
       version_url: https://downloads.cloudflareclient.com/v1/download/macos/ga
       version_regex: '/version/(?P<version>[\d.]+)'
   - Processor: URLDownloader

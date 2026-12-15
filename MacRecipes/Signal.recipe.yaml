@@ -19,7 +19,6 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
       intune_version: "%signal_version%"
   - Processor: URLDownloader
     Arguments:
