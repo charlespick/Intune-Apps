@@ -77,8 +77,13 @@ class GitHubReleaseAsset(Processor):
         # The latest release usually matches; listing is the fallback for repos
         # that publish several products. Pages stay small because some repos
         # attach hundreds of assets to each release.
-        candidates = [self._get(f"/repos/{repo}/releases/latest")]
-        for page in range(1, 6):
+        for page in range(6):
+            if page == 0:
+                candidates = [self._get(f"/repos/{repo}/releases/latest")]
+            else:
+                candidates = self._get(f"/repos/{repo}/releases?per_page=20&page={page}")
+                if not candidates:
+                    break
             for release in candidates:
                 if release.get("draft") or release.get("prerelease"):
                     continue
@@ -86,9 +91,6 @@ class GitHubReleaseAsset(Processor):
                 if tag:
                     self._use(release, tag, asset_re)
                     return
-            candidates = self._get(f"/repos/{repo}/releases?per_page=20&page={page}")
-            if not candidates:
-                break
         raise ProcessorError(f"No release of {repo} has a tag matching {tag_re.pattern}")
 
     def _use(self, release, tag, asset_re):
