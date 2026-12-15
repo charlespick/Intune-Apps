@@ -1,5 +1,6 @@
 # Fork, the Git client, from its Sparkle update feed. The app goes into an
-# installer package for Intune.
+# installer package for Intune. Fork updates itself, so detection ignores the
+# version.
 Description: Packages Fork for Intune.
 Identifier: com.github.charlespick.intune-apps.Fork
 MinimumVersion: "2.3"
@@ -39,3 +40,4 @@ Process:
       icon: "%ICONS_DIR%/Fork.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"
+      ignore_version_detection: true
