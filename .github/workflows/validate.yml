@@ -23,7 +23,7 @@ jobs:
           import pathlib, sys, yaml
 
           PREFIX = "com.github.charlespick.intune-apps."
-          UPLOADER = PREFIX + "processors/IntuneAppUploaderWIF"
+          UPLOADER = PREFIX + "processors/IntuneAppUploader"
           VERIFIERS = {"CodeSignatureVerifier", PREFIX + "processors/ChecksumVerifier"}
           failed = []
           for path in sorted(pathlib.Path("MacRecipes").glob("*.recipe.yaml")):
@@ -36,7 +36,7 @@ jobs:
               if "ParentRecipe" in recipe:
                   problems.append("recipes here are self-contained; drop ParentRecipe")
               if not steps or steps[-1] != UPLOADER:
-                  problems.append("the last step must be IntuneAppUploaderWIF")
+                  problems.append("the last step must be IntuneAppUploader")
               if "EndOfCheckPhase" not in steps:
                   problems.append("no EndOfCheckPhase")
               if not VERIFIERS & set(steps):

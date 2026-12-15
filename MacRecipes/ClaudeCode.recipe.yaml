@@ -58,7 +58,7 @@ Process:
         chown:
           - {path: usr, user: root, group: wheel}
           - {path: usr/local/bin/claude, user: root, group: wheel, mode: "0755"}
-  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploader
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"

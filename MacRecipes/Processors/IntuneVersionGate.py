@@ -1,14 +1,14 @@
 #!/usr/local/autopkg/python
 """Stops the recipe before it downloads anything if Intune already has this version.
 
-Give it the version the recipe will upload, in the form IntuneAppUploaderWIF
+Give it the version the recipe will upload, in the form IntuneAppUploader
 stores it (bundleVersion), either as intune_version or as version_url and
 version_regex. version_url is requested with a HEAD request, following
 redirects; version_regex is searched in the final URL and the
 Content-Disposition header, and its `version` group (or its first group) is the
 version.
 
-The gate signs in like IntuneAppUploaderWIF and looks for a macOS PKG app with
+The gate signs in like IntuneAppUploader and looks for a macOS PKG app with
 this display name. If that app's version matches, comparing only the numbers in
 each, the recipe stops. Anything else lets it carry on: a different version, no
 such app, or a version written another way, which costs a download but uploads
@@ -23,7 +23,7 @@ import requests
 from autopkglib import ProcessorError
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from IntuneAppUploaderWIF import IntuneAppUploaderWIF, _version_key  # noqa: E402
+from IntuneUploaderLib.IntuneUploaderBase import IntuneUploaderBase, version_key  # noqa: E402
 
 __all__ = ["IntuneVersionGate"]
 
@@ -31,7 +31,7 @@ _ODATA_TYPE = "#microsoft.graph.macOSPkgApp"
 _TIMEOUT = 30
 
 
-class IntuneVersionGate(IntuneAppUploaderWIF):
+class IntuneVersionGate(IntuneUploaderBase):
     """Stops the recipe before it downloads anything if Intune already has this version."""
 
     description = __doc__
@@ -66,7 +66,7 @@ class IntuneVersionGate(IntuneAppUploaderWIF):
     def main(self):
         displayname = self.env["displayname"]
         version = self.env.get("intune_version") or self._version_from_url()
-        if not _version_key(version):
+        if not version_key(version):
             raise ProcessorError(f"Version '{version}' has no numbers to compare")
 
         if os.environ.get("INTUNE_DRY_RUN") or os.environ.get("INTUNE_FORCE"):
@@ -76,15 +76,13 @@ class IntuneVersionGate(IntuneAppUploaderWIF):
         self.BASE_ENDPOINT = (
             "https://graph.microsoft.com/beta/deviceAppManagement/mobileApps"
         )
-        self.token = self.obtain_accesstoken(
-            self.env["CLIENT_ID"], None, self.env["TENANT_ID"]
-        )
+        self.token = self.obtain_accesstoken(self.env["CLIENT_ID"], self.env["TENANT_ID"])
         stored = [
             item.get("primaryBundleVersion") or item.get("buildNumber")
             for item in self.get_matching_apps(displayname)
             if item["displayName"] == displayname and item["@odata.type"] == _ODATA_TYPE
         ]
-        if any(_version_key(s) == _version_key(version) for s in stored):
+        if any(version_key(s) == version_key(version) for s in stored):
             self.output(f"Intune already has '{displayname}' {version}; stopping")
             self.env["stop_processing_recipe"] = True
             return

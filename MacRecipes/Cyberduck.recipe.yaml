@@ -36,7 +36,7 @@ Process:
   - Processor: AppPkgCreator
     Arguments:
       app_path: "%RECIPE_CACHE_DIR%/unpacked/Cyberduck.app"
-  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploader
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"

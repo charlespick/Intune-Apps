@@ -1,8 +1,8 @@
 name: Package and publish (macOS)
 
 # Runs the AutoPkg recipes in MacRecipes/ and uploads to Intune with
-# almenscorner/intune-uploader, signing in through workload identity federation
-# (MacRecipes/Processors/IntuneAppUploaderWIF.py). Pull requests run every
+# MacRecipes/Processors/IntuneAppUploader.py, signing in through workload
+# identity federation. Pull requests run every
 # recipe as a dry run in the dry-run environment, which has no secrets and no
 # federated credential, and stop before the upload.
 
@@ -40,20 +40,12 @@ jobs:
     env:
       AUTOPKG_VERSION: 3.0.0
       AUTOPKG_SHA256: cd554cc4b807dec7fb0aee73fe9ab0cddf764e215fb6f10c1b7f7d263c52f8cf
-      INTUNE_UPLOADER_REF: 3b90b47f5902cc16c901962a61640d6bc767626a
       INTUNE_DRY_RUN: ${{ github.event_name == 'pull_request' && '1' || '' }}
       INTUNE_FORCE: ${{ inputs.force && '1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: config
-          persist-credentials: false
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: almenscorner/intune-uploader
-          ref: ${{ env.INTUNE_UPLOADER_REF }}
-          path: intune-uploader
           persist-credentials: false
 
       - name: Install AutoPkg
@@ -134,7 +126,6 @@ jobs:
 
       - name: Run recipes
         env:
-          INTUNE_UPLOADER_DIR: ${{ github.workspace }}/intune-uploader/IntuneUploader
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail

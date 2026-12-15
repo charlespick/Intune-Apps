@@ -59,9 +59,8 @@ The recipes target the Yardstick version pinned as `ENGINE_REF` in
 
 [`MacRecipes/`](MacRecipes/) holds [AutoPkg](https://github.com/autopkg/autopkg)
 recipes for Apple Silicon Macs. [`macos.yml`](.github/workflows/macos.yml) runs
-them daily on a GitHub-hosted macOS runner and uploads new versions to Intune with
-[intune-uploader](https://github.com/almenscorner/intune-uploader). Pull requests
-run every recipe as a dry run that stops before the upload.
+them daily on a GitHub-hosted macOS runner and uploads new versions to Intune.
+Pull requests run every recipe as a dry run that stops before the upload.
 
 - **Self-contained.** Each recipe downloads, checks, packages and uploads in one
   file, with no parent recipes from other repos. They use AutoPkg's own
@@ -81,8 +80,8 @@ run every recipe as a dry run that stops before the upload.
   the Google Cloud CLI ship as their vendors' archives with no Python, so each
   gets its own [python-build-standalone](https://github.com/astral-sh/python-build-standalone)
   build at the version the vendor's launcher or installer expects.
-- **Pinned tooling.** AutoPkg and intune-uploader are pinned to exact versions,
-  and the extra Python packages are hash-locked in `MacRecipes/requirements.txt`.
+- **Pinned tooling.** AutoPkg is pinned to an exact version, and the extra
+  Python packages are hash-locked in `MacRecipes/requirements.txt`.
 
 Each recipe first works out the version it would upload, from the vendor's
 feed or API, and `IntuneVersionGate.py` stops it there if Intune already has
@@ -91,11 +90,15 @@ apps whose vendors publish no version before download are always rebuilt; the
 uploader still skips them when Intune is current. A manual run with `force`
 rebuilds everything.
 
-`IntuneAppUploaderWIF.py` subclasses the uploader. It signs in by exchanging the
-job's GitHub OIDC token for a Microsoft Graph token, the same workload identity
-federation the Windows workflow uses, instead of a client secret. It also
-compares versions numerically, assigns existing Intune categories by name
-without creating any, and skips a missing icon.
+`IntuneAppUploader.py` and its `IntuneUploaderLib/` are a fork of
+[intune-uploader](https://github.com/almenscorner/intune-uploader) by Tobias
+Almén (Apache License 2.0). It signs in by exchanging the job's GitHub OIDC token
+for a Microsoft Graph token, the same workload identity federation the Windows
+workflow uses, instead of a client secret. It also compares versions
+numerically, assigns existing Intune categories by name without creating any,
+skips a missing icon, and checks every step of the upload to Azure storage,
+fetching a fresh upload URL when storage refuses one. The file headers list
+every change from upstream.
 
 To use these recipes, put the `MacRecipes/` folder in your `RECIPE_SEARCH_DIRS`,
 and set `ICONS_DIR`, `TENANT_ID` and `CLIENT_ID` in your AutoPkg preferences.

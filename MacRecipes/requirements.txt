@@ -1,4 +1,4 @@
-# Packages intune-uploader needs that AutoPkg's bundled Python lacks (it already
+# Packages the Intune processors need that AutoPkg's bundled Python lacks (it already
 # has certifi and cffi). Installed with --require-hashes --no-deps by macos.yml,
 # so every dependency is listed here, with every file hash PyPI publishes.
 requests==2.34.2 \
