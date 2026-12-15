@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Postman
   DISPLAY_NAME: Postman
-  DESCRIPTION: Postman is a platform for designing, testing, documenting and collaborating on APIs.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -43,12 +42,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Postman is a platform for designing, testing, documenting and collaborating on APIs.
       publisher: Postman, Inc.
       information_url: https://www.postman.com/
       privacy_information_url: https://www.postman.com/legal/privacy-policy/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Postman.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

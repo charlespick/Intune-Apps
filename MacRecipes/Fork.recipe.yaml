@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Fork
   DISPLAY_NAME: Fork
-  DESCRIPTION: Fork is a fast and friendly Git client for Mac.
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
@@ -33,11 +32,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Fork is a fast and friendly Git client for Mac.
       publisher: Fork
       information_url: https://git-fork.com/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Fork.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

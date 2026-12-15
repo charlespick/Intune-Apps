@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: StepCLI
   DISPLAY_NAME: step CLI
-  DESCRIPTION: step is the Smallstep command-line tool for working with certificates, step-ca, SSH certificates and other PKI tasks. Relaunch your terminal after installation to use it.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -55,11 +54,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: step is the Smallstep command-line tool for working with certificates, step-ca, SSH certificates and other PKI tasks. Relaunch your terminal after installation to use it.
       publisher: Smallstep Labs, Inc.
       information_url: https://smallstep.com/docs/step-cli/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/StepCLI.png"
       bundleId: com.github.charlespick.intune-apps.StepCLI
       bundleVersion: "%version%"

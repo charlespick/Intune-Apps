@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Discord
   DISPLAY_NAME: Discord
-  DESCRIPTION: Discord is a voice, video and text chat app for communities and friends.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
@@ -32,12 +31,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Discord is a voice, video and text chat app for communities and friends.
       publisher: Discord Inc.
       information_url: https://discord.com/
       privacy_information_url: https://discord.com/privacy
-      categories: [collaboration & social]
+      categories: [Collaboration & Social]
       icon: "%ICONS_DIR%/Discord.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

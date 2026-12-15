@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: ArgoCDCli
   DISPLAY_NAME: Argo CD CLI
-  DESCRIPTION: The Argo CD CLI is a command-line tool for managing Argo CD applications and clusters. Relaunch your terminal after installation to use it.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -50,11 +49,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: The Argo CD CLI is a command-line tool for managing Argo CD applications and clusters. Relaunch your terminal after installation to use it.
       publisher: Argo Project
       information_url: https://argo-cd.readthedocs.io/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/ArgoCDCli.png"
       bundleId: com.github.charlespick.intune-apps.ArgoCDCli
       bundleVersion: "%version%"

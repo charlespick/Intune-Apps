@@ -8,7 +8,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: NodeJS
   DISPLAY_NAME: Node.js LTS
-  DESCRIPTION: 'Node.js is a JavaScript runtime built on Chrome''s V8 engine.'
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -41,11 +40,10 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Node.js is a JavaScript runtime built on Chrome's V8 engine.
       publisher: OpenJS Foundation
       information_url: https://nodejs.org/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/NodeJS.png"
       bundleId: org.nodejs.node.pkg
       bundleVersion: "v%version%"

@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: NetNewsWire
   DISPLAY_NAME: NetNewsWire
-  DESCRIPTION: NetNewsWire is a free and open-source RSS reader.
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
@@ -41,12 +40,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: NetNewsWire is a free and open-source RSS reader.
       publisher: Brent Simmons
       information_url: https://netnewswire.com/
       privacy_information_url: https://netnewswire.com/privacypolicy
-      categories: [productivity]
+      categories: [Productivity]
       icon: "%ICONS_DIR%/NetNewsWire.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: GitHubCLI
   DISPLAY_NAME: GitHub CLI
-  DESCRIPTION: GitHub CLI brings pull requests, issues, Actions and other GitHub features to the command line. Relaunch your terminal after installation to use it.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -28,11 +27,10 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: GitHub CLI brings pull requests, issues, Actions and other GitHub features to the command line. Relaunch your terminal after installation to use it.
       publisher: GitHub, Inc.
       information_url: https://cli.github.com/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/GitHubCLI.png"
       bundleId: com.github.cli
       bundleVersion: "%version%"

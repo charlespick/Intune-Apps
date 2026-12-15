@@ -5,7 +5,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Zoom
   DISPLAY_NAME: Zoom Workplace
-  DESCRIPTION: 'Zoom Workplace is Zoom''s desktop app for meetings, team chat and phone.'
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -41,12 +40,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Zoom Workplace is Zoom's desktop app for meetings, team chat and phone.
       publisher: Zoom Video Communications, Inc.
       information_url: https://zoom.us/
       privacy_information_url: https://zoom.us/privacy
-      categories: [collaboration & social]
+      categories: [Collaboration & Social]
       icon: "%ICONS_DIR%/Zoom.png"
       bundleId: us.zoom.xos
       bundleVersion: "%version%"

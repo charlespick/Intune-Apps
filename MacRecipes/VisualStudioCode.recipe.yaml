@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: VisualStudioCode
   DISPLAY_NAME: Visual Studio Code
-  DESCRIPTION: Visual Studio Code is a free source code editor from Microsoft.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -43,12 +42,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Visual Studio Code is a free source code editor from Microsoft.
       publisher: Microsoft
       information_url: https://code.visualstudio.com/
       privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/VisualStudioCode.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

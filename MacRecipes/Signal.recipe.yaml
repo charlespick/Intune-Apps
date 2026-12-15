@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Signal
   DISPLAY_NAME: Signal
-  DESCRIPTION: Signal is a private messenger for text, voice and video.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -39,12 +38,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Signal is a private messenger for text, voice and video.
       publisher: Signal Messenger, LLC
       information_url: https://signal.org/
       privacy_information_url: https://signal.org/legal/
-      categories: [collaboration & social]
+      categories: [Collaboration & Social]
       icon: "%ICONS_DIR%/Signal.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

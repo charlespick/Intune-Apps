@@ -8,7 +8,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Python3
   DISPLAY_NAME: Python 3
-  DESCRIPTION: Python is a programming language that lets you work quickly and integrate systems effectively.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -34,11 +33,10 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Python is a programming language that lets you work quickly and integrate systems effectively.
       publisher: Python Software Foundation
       information_url: https://www.python.org/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Python3.png"
       bundleId: org.python.PythonLauncher
       bundleVersion: "%version%"

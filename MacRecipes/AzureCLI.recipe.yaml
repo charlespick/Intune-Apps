@@ -12,7 +12,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: AzureCLI
   DISPLAY_NAME: Azure CLI
-  DESCRIPTION: The Azure CLI is a command-line tool for managing Azure resources. Relaunch your terminal after installation to use it.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -87,12 +86,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: The Azure CLI is a command-line tool for managing Azure resources. Relaunch your terminal after installation to use it.
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/cli/azure/
       privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/AzureCLI.png"
       bundleId: com.github.charlespick.intune-apps.AzureCLI
       bundleVersion: "%version%"

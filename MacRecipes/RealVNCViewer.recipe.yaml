@@ -6,7 +6,6 @@ Identifier: com.github.charlespick.intune-apps.RealVNCViewer
 MinimumVersion: "2.3"
 Input:
   NAME: RealVNCViewer
-  DESCRIPTION: RealVNC Viewer (RealVNC Connect Viewer) connects to and controls remote computers running VNC Server.
 Process:
   - Processor: URLDownloader
     Arguments:
@@ -34,12 +33,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: RealVNC Viewer
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: RealVNC Viewer (RealVNC Connect Viewer) connects to and controls remote computers running VNC Server.
       publisher: RealVNC
       information_url: https://www.realvnc.com/connect/
       privacy_information_url: https://www.realvnc.com/legal/privacy/
-      categories: [computer management]
+      categories: [Computer management]
       icon: "%ICONS_DIR%/RealVNCViewer.png"
       bundleId: com.realvnc.rvncconnect.viewer.1
       bundleVersion: "%version%"

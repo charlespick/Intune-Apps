@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Kubelogin
   DISPLAY_NAME: Azure kubelogin
-  DESCRIPTION: Connect kubectl to AKS clusters and other OIDC-enabled Kubernetes environments with your Microsoft Entra ID account. Relaunch your terminal after installation to use it.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -55,11 +54,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Connect kubectl to AKS clusters and other OIDC-enabled Kubernetes environments with your Microsoft Entra ID account. Relaunch your terminal after installation to use it.
       publisher: Microsoft Corporation
       information_url: https://azure.github.io/kubelogin/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Kubelogin.png"
       bundleId: com.github.charlespick.intune-apps.Kubelogin
       bundleVersion: "%version%"

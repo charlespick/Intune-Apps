@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Terraform
   DISPLAY_NAME: HashiCorp Terraform
-  DESCRIPTION: Terraform is an infrastructure as code tool for building, changing and versioning infrastructure. Relaunch your terminal after installation to use it.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -64,11 +63,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Terraform is an infrastructure as code tool for building, changing and versioning infrastructure. Relaunch your terminal after installation to use it.
       publisher: HashiCorp
       information_url: https://developer.hashicorp.com/terraform
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Terraform.png"
       bundleId: com.github.charlespick.intune-apps.Terraform
       bundleVersion: "%version%"

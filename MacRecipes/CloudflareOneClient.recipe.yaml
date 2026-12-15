@@ -8,7 +8,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: CloudflareOneClient
   DISPLAY_NAME: Cloudflare One Client
-  DESCRIPTION: Access Makerland internal resources and browse securely, anywhere.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
     Arguments:
@@ -44,12 +43,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Access Makerland internal resources and browse securely, anywhere.
       publisher: Cloudflare, Inc.
       information_url: https://developers.cloudflare.com/cloudflare-one/
       privacy_information_url: https://www.cloudflare.com/privacypolicy/
-      categories: [computer management]
+      categories: [Computer management]
       icon: "%ICONS_DIR%/CloudflareOneClient.png"
       bundleId: com.cloudflare.1dot1dot1dot1.macos
       bundleVersion: "%version%"

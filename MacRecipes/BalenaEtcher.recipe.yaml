@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: BalenaEtcher
   DISPLAY_NAME: balenaEtcher
-  DESCRIPTION: balenaEtcher flashes OS images to SD cards and USB drives.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -46,12 +45,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: balenaEtcher flashes OS images to SD cards and USB drives.
       publisher: Balena Ltd.
       information_url: https://etcher.balena.io/
       privacy_information_url: https://www.balena.io/privacy-policy
-      categories: [computer management]
+      categories: [Computer management]
       icon: "%ICONS_DIR%/BalenaEtcher.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

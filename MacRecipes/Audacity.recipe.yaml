@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Audacity
   DISPLAY_NAME: Audacity
-  DESCRIPTION: Audacity is a free, open-source audio editor and recorder.
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
@@ -39,12 +38,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Audacity is a free, open-source audio editor and recorder.
       publisher: Muse Group
       information_url: https://www.audacityteam.org/
       privacy_information_url: https://www.audacityteam.org/desktop-privacy-notice/
-      categories: [photos & media]
+      categories: [Photos & Media]
       icon: "%ICONS_DIR%/Audacity.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

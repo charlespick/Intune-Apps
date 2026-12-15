@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Helm
   DISPLAY_NAME: Helm
-  DESCRIPTION: Helm is the package manager for Kubernetes. Relaunch your terminal after installation to use it.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -60,11 +59,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Helm is the package manager for Kubernetes. Relaunch your terminal after installation to use it.
       publisher: The Helm Authors
       information_url: https://helm.sh/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Helm.png"
       bundleId: com.github.charlespick.intune-apps.Helm
       bundleVersion: "%version%"

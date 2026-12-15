@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: Kubectl
   DISPLAY_NAME: kubectl
-  DESCRIPTION: kubectl is the command-line tool for running commands against Kubernetes clusters. Relaunch your terminal after installation to use it.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -55,11 +54,10 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: kubectl is the command-line tool for running commands against Kubernetes clusters. Relaunch your terminal after installation to use it.
       publisher: The Kubernetes Authors
       information_url: https://kubernetes.io/docs/reference/kubectl/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/Kubectl.png"
       bundleId: com.github.charlespick.intune-apps.Kubectl
       bundleVersion: "%version%"

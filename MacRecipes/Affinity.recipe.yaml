@@ -5,7 +5,6 @@ Identifier: com.github.charlespick.intune-apps.Affinity
 MinimumVersion: "2.3"
 Input:
   NAME: Affinity
-  DESCRIPTION: 'Affinity is Canva''s professional design app for vector, photo and layout work.'
 Process:
   - Processor: URLDownloader
     Arguments:
@@ -26,12 +25,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: Affinity
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Affinity is Canva's professional design app for vector, photo and layout work.
       publisher: Canva
       information_url: https://www.affinity.studio/
       privacy_information_url: https://www.canva.com/policies/privacy-policy/
-      categories: [photos & media]
+      categories: [Photos & Media]
       icon: "%ICONS_DIR%/Affinity.png"
       bundleId: "%bundleid%"
       bundleVersion: "%version%"

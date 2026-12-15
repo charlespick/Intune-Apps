@@ -6,7 +6,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: AWSCLI
   DISPLAY_NAME: AWS CLI v2
-  DESCRIPTION: The AWS CLI is a command-line tool for managing Amazon Web Services. Relaunch your terminal after installation to use it.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -42,11 +41,10 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: The AWS CLI is a command-line tool for managing Amazon Web Services. Relaunch your terminal after installation to use it.
       publisher: Amazon Web Services, Inc.
       information_url: https://aws.amazon.com/cli/
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/AWSCLI.png"
       bundleId: com.amazon.aws.cli2
       bundleVersion: "%version%"

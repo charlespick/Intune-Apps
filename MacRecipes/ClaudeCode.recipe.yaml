@@ -11,7 +11,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: ClaudeCode
   DISPLAY_NAME: Claude Code
-  DESCRIPTION: 'Claude Code is Anthropic''s agentic coding tool for the terminal. Run `claude` in a project folder to get started. Relaunch your terminal after installation to use it.'
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -63,12 +62,11 @@ Process:
     Arguments:
       app_file: "%pkg_path%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: 'Claude Code is Anthropic''s agentic coding tool for the terminal. Run `claude` in a project folder to get started. Relaunch your terminal after installation to use it.'
       publisher: Anthropic, PBC
       information_url: https://docs.claude.com/en/docs/claude-code/overview
       privacy_information_url: https://www.anthropic.com/legal/privacy
-      categories: [development & design]
+      categories: [Development & Design]
       icon: "%ICONS_DIR%/ClaudeCode.png"
       bundleId: com.github.charlespick.intune-apps.ClaudeCode
       bundleVersion: "%version%"

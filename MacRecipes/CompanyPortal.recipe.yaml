@@ -7,7 +7,6 @@ MinimumVersion: "2.3"
 Input:
   NAME: CompanyPortal
   DISPLAY_NAME: Company Portal
-  DESCRIPTION: Company Portal installs work apps and gets help from your IT team.
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -43,12 +42,11 @@ Process:
     Arguments:
       app_file: "%pathname%"
       displayname: "%DISPLAY_NAME%"
-      description: "%DESCRIPTION%"
-      sync_metadata: true
+      description: Company Portal installs work apps and gets help from your IT team.
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/intune/user-help/enroll-your-device-in-intune-macos-cp
       privacy_information_url: https://go.microsoft.com/fwlink/?LinkId=521839
-      categories: [computer management]
+      categories: [Computer management]
       icon: "%ICONS_DIR%/CompanyPortal.png"
       bundleId: com.microsoft.CompanyPortalMac
       bundleVersion: "%version%"
