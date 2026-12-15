@@ -1,5 +1,5 @@
-# HashiCorp Terraform, darwin-arm64, the latest release in HashiCorp's release API.
-# A single executable, installed to /usr/local/bin, checked against the
+# HashiCorp Terraform, darwin-arm64, the latest release in HashiCorp's release
+# API. A single executable, installed to /usr/local/bin, checked against the
 # release's SHA256SUMS and HashiCorp's signature on the binary.
 Description: Packages HashiCorp Terraform for Intune.
 Identifier: com.github.charlespick.intune-apps.Terraform
