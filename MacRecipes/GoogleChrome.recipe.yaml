@@ -1,12 +1,22 @@
-# Google Chrome, Google's signed universal installer package. Google's
-# system-wide updater keeps it current without admin rights, so detection
-# ignores the version.
+# Google Chrome, Google's signed universal installer package, which serves the
+# release most of the stable channel has (the one past half its rollout).
+# Google's system-wide updater keeps it current without admin rights, so
+# detection ignores the version.
 Description: Packages Google Chrome for Intune.
 Identifier: com.github.charlespick.intune-apps.GoogleChrome
 MinimumVersion: "2.3"
 Input:
   NAME: GoogleChrome
+  DISPLAY_NAME: Google Chrome
 Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: "https://versionhistory.googleapis.com/v1/chrome/platforms/mac/channels/stable/versions/all/releases?filter=endtime=none"
+      re_pattern: '"fraction":\s*(?:1|0\.[5-9]\d*),\s*"version":\s*"(?P<chrome_version>[\d.]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%chrome_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://dl.google.com/chrome/mac/universal/stable/gcem/GoogleChrome.pkg
@@ -32,7 +42,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: Google Chrome
+      displayname: "%DISPLAY_NAME%"
       description: Google Chrome is a fast, secure web browser from Google.
       publisher: Google
       information_url: https://www.google.com/chrome/

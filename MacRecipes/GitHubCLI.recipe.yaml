@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.GitHubCLI
 MinimumVersion: "2.3"
 Input:
   NAME: GitHubCLI
+  DISPLAY_NAME: GitHub CLI
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: cli/cli
       asset_regex: gh_[\d.]+_macOS_universal\.pkg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.pkg"
@@ -21,7 +26,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: GitHub CLI
+      displayname: "%DISPLAY_NAME%"
       description: GitHub CLI brings pull requests, issues, Actions and other GitHub features to the command line.
       publisher: GitHub, Inc.
       information_url: https://cli.github.com/

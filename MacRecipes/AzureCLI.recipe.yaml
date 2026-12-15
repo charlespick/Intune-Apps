@@ -11,12 +11,17 @@ Identifier: com.github.charlespick.intune-apps.AzureCLI
 MinimumVersion: "2.3"
 Input:
   NAME: AzureCLI
+  DISPLAY_NAME: Azure CLI
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: Azure/azure-cli
       tag_regex: azure-cli-(?P<version>\d+\.\d+\.\d+)
       asset_regex: azure-cli-[\d.]+-macos-arm64\.tar\.gz
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.tar.gz"
@@ -80,7 +85,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Azure CLI
+      displayname: "%DISPLAY_NAME%"
       description: The Azure CLI is a command-line tool for managing Azure resources.
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/cli/azure/

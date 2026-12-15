@@ -5,10 +5,15 @@ Identifier: com.github.charlespick.intune-apps.NetNewsWire
 MinimumVersion: "2.3"
 Input:
   NAME: NetNewsWire
+  DISPLAY_NAME: NetNewsWire
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
       appcast_url: https://ranchero.com/downloads/netnewswire-release.xml
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%.zip"
@@ -34,7 +39,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: NetNewsWire
+      displayname: "%DISPLAY_NAME%"
       description: NetNewsWire is a free and open-source RSS reader.
       publisher: Brent Simmons
       information_url: https://netnewswire.com/

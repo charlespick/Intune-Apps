@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.ArgoCDCli
 MinimumVersion: "2.3"
 Input:
   NAME: ArgoCDCli
+  DISPLAY_NAME: Argo CD CLI
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: argoproj/argo-cd
       asset_regex: argocd-darwin-arm64
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "argocd"
@@ -43,7 +48,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Argo CD CLI
+      displayname: "%DISPLAY_NAME%"
       description: The Argo CD CLI is a command-line tool for managing Argo CD applications and clusters.
       publisher: Argo Project
       information_url: https://argo-cd.readthedocs.io/

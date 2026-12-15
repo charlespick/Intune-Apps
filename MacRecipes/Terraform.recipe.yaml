@@ -6,6 +6,7 @@ Identifier: com.github.charlespick.intune-apps.Terraform
 MinimumVersion: "2.3"
 Input:
   NAME: Terraform
+  DISPLAY_NAME: HashiCorp Terraform
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -15,6 +16,10 @@ Process:
     Arguments:
       url: https://releases.hashicorp.com/terraform/%version%/terraform_%version%_SHA256SUMS
       re_pattern: '(?P<terraform_sha256>[0-9a-f]{64})\s+terraform_[\d.]+_darwin_arm64\.zip'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://releases.hashicorp.com/terraform/%version%/terraform_%version%_darwin_arm64.zip
@@ -57,7 +62,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: HashiCorp Terraform
+      displayname: "%DISPLAY_NAME%"
       description: Terraform is an infrastructure as code tool for building, changing and versioning infrastructure.
       publisher: HashiCorp
       information_url: https://developer.hashicorp.com/terraform

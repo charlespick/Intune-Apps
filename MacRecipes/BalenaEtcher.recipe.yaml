@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.BalenaEtcher
 MinimumVersion: "2.3"
 Input:
   NAME: BalenaEtcher
+  DISPLAY_NAME: balenaEtcher
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: balena-io/etcher
       asset_regex: Etcher-darwin-arm64-[\d.]+\.zip
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.zip"
@@ -39,7 +44,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: balenaEtcher
+      displayname: "%DISPLAY_NAME%"
       description: balenaEtcher flashes OS images to SD cards and USB drives.
       publisher: Balena Ltd.
       information_url: https://etcher.balena.io/

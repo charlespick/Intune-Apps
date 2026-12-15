@@ -10,6 +10,7 @@ Identifier: com.github.charlespick.intune-apps.ClaudeCode
 MinimumVersion: "2.3"
 Input:
   NAME: ClaudeCode
+  DISPLAY_NAME: Claude Code
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -19,6 +20,10 @@ Process:
     Arguments:
       url: https://downloads.claude.ai/claude-code-releases/%version%/manifest.json
       re_pattern: '"darwin-arm64":\s*\{[^}]*"checksum":\s*"(?P<claude_sha256>[0-9a-f]{64})"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://downloads.claude.ai/claude-code-releases/%version%/darwin-arm64/claude
@@ -56,7 +61,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Claude Code
+      displayname: "%DISPLAY_NAME%"
       description: Claude Code is Anthropic's agentic coding tool for the terminal.
       publisher: Anthropic, PBC
       information_url: https://docs.claude.com/en/docs/claude-code/overview

@@ -6,12 +6,17 @@ Identifier: com.github.charlespick.intune-apps.Bitwarden
 MinimumVersion: "2.3"
 Input:
   NAME: Bitwarden
+  DISPLAY_NAME: Bitwarden
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: bitwarden/clients
       tag_regex: desktop-v(?P<version>\d+(\.\d+)+)
       asset_regex: (bit-)?Bitwarden-[\d.]+-universal\.dmg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.dmg"
@@ -32,7 +37,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Bitwarden
+      displayname: "%DISPLAY_NAME%"
       description: Bitwarden is an open-source password manager.
       publisher: Bitwarden Inc.
       information_url: https://bitwarden.com/

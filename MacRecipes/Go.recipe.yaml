@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.Go
 MinimumVersion: "2.3"
 Input:
   NAME: Go
+  DISPLAY_NAME: Go
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://go.dev/dl/?mode=json
       re_pattern: '"filename":\s*"go(?P<version>[\d.]+)\.darwin-arm64\.pkg",\s*"os":\s*"darwin",\s*"arch":\s*"arm64",\s*"version":\s*"go[\d.]+",\s*"sha256":\s*"(?P<go_sha256>[0-9a-f]{64})"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "go%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://go.dev/dl/go%version%.darwin-arm64.pkg
@@ -29,7 +34,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: Go
+      displayname: "%DISPLAY_NAME%"
       description: Go is an open-source programming language from Google.
       publisher: Google
       information_url: https://go.dev/

@@ -5,10 +5,15 @@ Identifier: com.github.charlespick.intune-apps.Fork
 MinimumVersion: "2.3"
 Input:
   NAME: Fork
+  DISPLAY_NAME: Fork
 Process:
   - Processor: SparkleUpdateInfoProvider
     Arguments:
       appcast_url: https://git-fork.com/update/feed.xml
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%.dmg"
@@ -26,7 +31,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Fork
+      displayname: "%DISPLAY_NAME%"
       description: Fork is a fast and friendly Git client for Mac.
       publisher: Fork
       information_url: https://git-fork.com/

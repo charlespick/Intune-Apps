@@ -16,11 +16,16 @@ Identifier: com.github.charlespick.intune-apps.GoogleCloudCLI
 MinimumVersion: "2.3"
 Input:
   NAME: GoogleCloudCLI
+  DISPLAY_NAME: Google Cloud CLI
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json
       re_pattern: '"version":\s*"(?P<version>\d+\.\d+\.\d+)"\s*\}\s*$'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-darwin-arm.tar.gz
@@ -133,7 +138,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Google Cloud CLI
+      displayname: "%DISPLAY_NAME%"
       description: The Google Cloud CLI (gcloud, gsutil and bq) manages Google Cloud resources from the command line.
       publisher: Google LLC
       information_url: https://cloud.google.com/sdk

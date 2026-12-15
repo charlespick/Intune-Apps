@@ -5,11 +5,16 @@ Identifier: com.github.charlespick.intune-apps.PowerShell7
 MinimumVersion: "2.3"
 Input:
   NAME: PowerShell7
+  DISPLAY_NAME: PowerShell 7
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: PowerShell/PowerShell
       asset_regex: powershell-[\d.]+-osx-arm64\.pkg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.pkg"
@@ -27,7 +32,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: PowerShell 7
+      displayname: "%DISPLAY_NAME%"
       description: PowerShell 7 is a free, cross-platform, open-source shell and scripting language.
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/powershell/

@@ -5,11 +5,20 @@ Identifier: com.github.charlespick.intune-apps.Lens
 MinimumVersion: "2.3"
 Input:
   NAME: Lens
+  DISPLAY_NAME: Lens
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://downloads.k8slens.dev/ide/latest-mac.yml
       re_pattern: 'url:\s*(?P<lens_dmg>Lens-[\w.-]+\.dmg)'
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://downloads.k8slens.dev/ide/latest-mac.yml
+      re_pattern: 'version:\s*(?P<lens_version>\S+)'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%lens_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://downloads.k8slens.dev/ide/%lens_dmg%
@@ -28,7 +37,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Lens
+      displayname: "%DISPLAY_NAME%"
       description: Lens is a desktop IDE for Kubernetes. Connect to clusters, browse and edit their resources, view logs and open terminals into pods.
       publisher: Mirantis, Inc.
       information_url: https://k8slens.dev/

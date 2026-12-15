@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.StepCLI
 MinimumVersion: "2.3"
 Input:
   NAME: StepCLI
+  DISPLAY_NAME: step CLI
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: smallstep/cli
       asset_regex: step_darwin_[\d.]+_arm64\.tar\.gz
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.tar.gz"
@@ -48,7 +53,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: step CLI
+      displayname: "%DISPLAY_NAME%"
       description: step is the Smallstep command-line tool for working with certificates, step-ca, SSH certificates and other PKI tasks.
       publisher: Smallstep Labs, Inc.
       information_url: https://smallstep.com/docs/step-cli/

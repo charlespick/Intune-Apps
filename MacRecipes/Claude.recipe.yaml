@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.Claude
 MinimumVersion: "2.3"
 Input:
   NAME: Claude
+  DISPLAY_NAME: Claude
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://downloads.claude.ai/releases/darwin/arm64/RELEASES.json
-      re_pattern: '"url":\s*"(?P<claude_zip>https://downloads\.claude\.ai/releases/darwin/arm64/[\d.]+/Claude-[0-9a-f]+\.zip)"'
+      re_pattern: '"url":\s*"(?P<claude_zip>https://downloads\.claude\.ai/releases/darwin/arm64/(?P<claude_version>[\d.]+)/Claude-[0-9a-f]+\.zip)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%claude_version%"
   - Processor: URLDownloader
     Arguments:
       url: "%claude_zip%"
@@ -37,7 +42,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Claude
+      displayname: "%DISPLAY_NAME%"
       description: Claude is Anthropic's AI assistant.
       publisher: Anthropic, PBC
       information_url: https://claude.ai/download

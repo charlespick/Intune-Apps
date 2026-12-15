@@ -6,7 +6,16 @@ Identifier: com.github.charlespick.intune-apps.CompanyPortal
 MinimumVersion: "2.3"
 Input:
   NAME: CompanyPortal
+  DISPLAY_NAME: Company Portal
 Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://officecdnmac.microsoft.com/pr/C1297A47-86C4-4C1F-97FA-950631F94777/MacAutoupdate/0409IMCP01.xml
+      re_pattern: 'CompanyPortal_(?P<cp_version>[\d.]+)-Upgrade\.pkg'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%cp_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://go.microsoft.com/fwlink/?linkid=853070
@@ -32,7 +41,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: Company Portal
+      displayname: "%DISPLAY_NAME%"
       description: Company Portal installs work apps and gets help from your IT team.
       publisher: Microsoft Corporation
       information_url: https://learn.microsoft.com/intune/user-help/enroll-your-device-in-intune-macos-cp

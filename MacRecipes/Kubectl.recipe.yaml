@@ -6,6 +6,7 @@ Identifier: com.github.charlespick.intune-apps.Kubectl
 MinimumVersion: "2.3"
 Input:
   NAME: Kubectl
+  DISPLAY_NAME: kubectl
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -15,6 +16,10 @@ Process:
     Arguments:
       url: https://dl.k8s.io/release/v%version%/bin/darwin/arm64/kubectl.sha256
       re_pattern: (?P<kubectl_sha256>[0-9a-f]{64})
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://dl.k8s.io/release/v%version%/bin/darwin/arm64/kubectl
@@ -48,7 +53,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: kubectl
+      displayname: "%DISPLAY_NAME%"
       description: kubectl is the command-line tool for running commands against Kubernetes clusters.
       publisher: The Kubernetes Authors
       information_url: https://kubernetes.io/docs/reference/kubectl/

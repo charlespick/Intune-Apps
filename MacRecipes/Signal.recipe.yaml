@@ -5,11 +5,20 @@ Identifier: com.github.charlespick.intune-apps.Signal
 MinimumVersion: "2.3"
 Input:
   NAME: Signal
+  DISPLAY_NAME: Signal
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://updates.signal.org/desktop/latest-mac.yml
       re_pattern: 'url:\s*(?P<signal_dmg>signal-desktop-mac-universal-[\d.]+\.dmg)'
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://updates.signal.org/desktop/latest-mac.yml
+      re_pattern: 'version:\s*(?P<signal_version>[\d.]+)'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%signal_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://updates.signal.org/desktop/%signal_dmg%
@@ -28,7 +37,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Signal
+      displayname: "%DISPLAY_NAME%"
       description: Signal is a private messenger for text, voice and video.
       publisher: Signal Messenger, LLC
       information_url: https://signal.org/

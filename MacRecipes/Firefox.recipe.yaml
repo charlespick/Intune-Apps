@@ -4,7 +4,16 @@ Identifier: com.github.charlespick.intune-apps.Firefox
 MinimumVersion: "2.3"
 Input:
   NAME: Firefox
+  DISPLAY_NAME: Mozilla Firefox
 Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://product-details.mozilla.org/1.0/firefox_versions.json
+      re_pattern: '"LATEST_FIREFOX_VERSION":\s*"(?P<firefox_version>[\d.]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%firefox_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://download.mozilla.org/?product=firefox-pkg-latest-ssl&os=osx&lang=en-US
@@ -30,7 +39,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: Mozilla Firefox
+      displayname: "%DISPLAY_NAME%"
       description: Browse the web freely, with Mozilla's Firefox.
       publisher: Mozilla
       information_url: https://www.mozilla.org/firefox/

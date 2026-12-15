@@ -6,11 +6,20 @@ Identifier: com.github.charlespick.intune-apps.VisualStudioCode
 MinimumVersion: "2.3"
 Input:
   NAME: VisualStudioCode
+  DISPLAY_NAME: Visual Studio Code
 Process:
   - Processor: URLTextSearcher
     Arguments:
       url: https://update.code.visualstudio.com/api/update/darwin-arm64-dmg/stable/latest
       re_pattern: '"url":"(?P<vscode_url>https://[^"]+/VSCode-darwin-arm64\.dmg)".*"sha256hash":"(?P<vscode_sha256>[0-9a-f]{64})"'
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://update.code.visualstudio.com/api/update/darwin-arm64-dmg/stable/latest
+      re_pattern: '"productVersion":"(?P<vscode_version>[\d.]+)"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%vscode_version%"
   - Processor: URLDownloader
     Arguments:
       url: "%vscode_url%"
@@ -32,7 +41,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Visual Studio Code
+      displayname: "%DISPLAY_NAME%"
       description: Visual Studio Code is a free source code editor from Microsoft.
       publisher: Microsoft
       information_url: https://code.visualstudio.com/

@@ -6,11 +6,16 @@ Identifier: com.github.charlespick.intune-apps.RancherDesktop
 MinimumVersion: "2.3"
 Input:
   NAME: RancherDesktop
+  DISPLAY_NAME: Rancher Desktop
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: rancher-sandbox/rancher-desktop
       asset_regex: Rancher\.Desktop-[\d.]+\.aarch64\.dmg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.dmg"
@@ -31,7 +36,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Rancher Desktop
+      displayname: "%DISPLAY_NAME%"
       description: Rancher Desktop runs Kubernetes and container management on the desktop.
       publisher: SUSE
       information_url: https://rancherdesktop.io/

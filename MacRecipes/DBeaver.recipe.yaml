@@ -6,12 +6,17 @@ Identifier: com.github.charlespick.intune-apps.DBeaver
 MinimumVersion: "2.3"
 Input:
   NAME: DBeaver
+  DISPLAY_NAME: DBeaver
 Process:
   - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
     Arguments:
       github_repo: dbeaver/dbeaver
       tag_regex: (?P<version>\d+(\.\d+)+)
       asset_regex: dbeaver-ce-[\d.]+-macos-aarch64\.dmg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       filename: "%NAME%-%version%.dmg"
@@ -32,7 +37,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: DBeaver
+      displayname: "%DISPLAY_NAME%"
       description: DBeaver is a free database tool for developers, SQL programmers, database administrators and analysts. Works with all popular databases, including SQL Server, PostgreSQL, MySQL, Oracle, SQLite and more.
       publisher: DBeaver Corp
       information_url: https://dbeaver.io/

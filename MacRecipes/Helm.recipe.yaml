@@ -6,6 +6,7 @@ Identifier: com.github.charlespick.intune-apps.Helm
 MinimumVersion: "2.3"
 Input:
   NAME: Helm
+  DISPLAY_NAME: Helm
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -15,6 +16,10 @@ Process:
     Arguments:
       url: https://get.helm.sh/helm-v%version%-darwin-arm64.tar.gz.sha256sum
       re_pattern: (?P<helm_sha256>[0-9a-f]{64})
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://get.helm.sh/helm-v%version%-darwin-arm64.tar.gz
@@ -53,7 +58,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pkg_path%"
-      displayname: Helm
+      displayname: "%DISPLAY_NAME%"
       description: Helm is the package manager for Kubernetes.
       publisher: The Helm Authors
       information_url: https://helm.sh/

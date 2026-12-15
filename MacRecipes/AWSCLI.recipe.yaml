@@ -5,7 +5,16 @@ Identifier: com.github.charlespick.intune-apps.AWSCLI
 MinimumVersion: "2.3"
 Input:
   NAME: AWSCLI
+  DISPLAY_NAME: AWS CLI v2
 Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://raw.githubusercontent.com/aws/aws-cli/v2/CHANGELOG.rst
+      re_pattern: '(?P<aws_version>2\.\d+\.\d+)\s*\n=+'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%aws_version%"
   - Processor: URLDownloader
     Arguments:
       url: https://awscli.amazonaws.com/AWSCLIV2.pkg
@@ -31,7 +40,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: AWS CLI v2
+      displayname: "%DISPLAY_NAME%"
       description: The AWS CLI is a command-line tool for managing Amazon Web Services.
       publisher: Amazon Web Services, Inc.
       information_url: https://aws.amazon.com/cli/

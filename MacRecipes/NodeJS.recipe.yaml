@@ -7,6 +7,7 @@ Identifier: com.github.charlespick.intune-apps.NodeJS
 MinimumVersion: "2.3"
 Input:
   NAME: NodeJS
+  DISPLAY_NAME: Node.js LTS
 Process:
   - Processor: URLTextSearcher
     Arguments:
@@ -16,6 +17,10 @@ Process:
     Arguments:
       url: https://nodejs.org/dist/v%version%/SHASUMS256.txt
       re_pattern: '(?P<node_sha256>[0-9a-f]{64})\s+node-v[\d.]+\.pkg'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "v%version%"
   - Processor: URLDownloader
     Arguments:
       url: https://nodejs.org/dist/v%version%/node-v%version%.pkg
@@ -34,7 +39,7 @@ Process:
   - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploaderWIF
     Arguments:
       app_file: "%pathname%"
-      displayname: Node.js LTS
+      displayname: "%DISPLAY_NAME%"
       description: Node.js is a JavaScript runtime built on Chrome's V8 engine.
       publisher: OpenJS Foundation
       information_url: https://nodejs.org/

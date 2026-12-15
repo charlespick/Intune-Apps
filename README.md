@@ -84,6 +84,13 @@ run every recipe as a dry run that stops before the upload.
 - **Pinned tooling.** AutoPkg and intune-uploader are pinned to exact versions,
   and the extra Python packages are hash-locked in `MacRecipes/requirements.txt`.
 
+Each recipe first works out the version it would upload, from the vendor's
+feed or API, and `IntuneVersionGate.py` stops it there if Intune already has
+that version, so a day with no releases downloads almost nothing. The few
+apps whose vendors publish no version before download are always rebuilt; the
+uploader still skips them when Intune is current. A manual run with `force`
+rebuilds everything.
+
 `IntuneAppUploaderWIF.py` subclasses the uploader. It signs in by exchanging the
 job's GitHub OIDC token for a Microsoft Graph token, the same workload identity
 federation the Windows workflow uses, instead of a client secret. It also
