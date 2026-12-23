@@ -1,0 +1,39 @@
+# Makerland Manager and its mm command, x64 MSI, all users. Not an engine
+# recipe. The version and MSI come from the latest GitHub release (prereleases
+# excluded); the MSI is unsigned, so it is checked against the SHA-256 GitHub
+# records for the asset. The app doesn't update itself, so detection is the MSI
+# product code.
+#
+# The app signs in through the OpenSSH Authentication Agent service, which
+# Windows ships disabled. This recipe doesn't turn it on.
+url: https://api.github.com/repos/makerland-hq/makerland-manager/releases/latest
+urlRedirects: false
+preDownloadScript: |
+  $mmRelease = Invoke-YardstickGitHubApi $url
+  if ([string]$mmRelease.tag_name -notmatch '^v(?<ver>\d+\.\d+\.\d+)$') { throw "Unexpected Makerland Manager release tag '$($mmRelease.tag_name)'." }
+  $version = $Matches['ver']
+  $fileName = "makerland-manager-$version-x64.msi"
+  $mmAsset = @($mmRelease.assets | Where-Object { $_.name -eq $fileName })
+  if ($mmAsset.Count -ne 1) { throw "Makerland Manager $version has no $fileName asset." }
+  if ([string]$mmAsset[0].digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "$fileName has no SHA-256 digest on GitHub." }
+  $mmHash = $Matches['hash']
+  $url = [string]$mmAsset[0].browser_download_url
+postDownloadScript: |
+  $mmMsi = Join-Path (Get-Location).Path $fileName
+  $mmFound = (Get-FileHash -LiteralPath $mmMsi -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($mmFound -ne $mmHash) { throw "$fileName SHA-256 is $mmFound, GitHub lists $mmHash." }
+  $fileDetectionVersion = @(Get-MsiProperty -Path $mmMsi -PropertyName ProductVersion) | ForEach-Object { "$_".Trim() } | Where-Object { $_ } | Select-Object -Last 1
+  if ($fileDetectionVersion -ne $version) { throw "$fileName ProductVersion is $fileDetectionVersion, expected $version." }
+installScript: msiexec /i "<filename>" /qn /norestart
+uninstallScript: msiexec /x <productcode> /qn /norestart
+iconFile: MakerlandManager.png
+id: MakerlandManager
+displayName: Makerland Manager
+publisher: Makerland
+categories: ["computer management"]
+description: Makerland Manager creates and manages virtual machines on Hyper-V hosts. Includes the mm command. Relaunch your terminal after installation to use it.
+fileType: MSI
+detectionType: msi
+architecture: AllWithARM64
+installExperience: system
+restartBehavior: suppress

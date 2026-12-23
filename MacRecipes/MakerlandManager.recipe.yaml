@@ -1,0 +1,37 @@
+# Makerland Manager and its mm command, the arm64 installer package from the
+# project's GitHub releases. The package is unsigned, so the check is GitHub's
+# recorded SHA-256.
+Description: Packages Makerland Manager for Intune.
+Identifier: com.github.charlespick.intune-apps.MakerlandManager
+MinimumVersion: "2.3"
+Input:
+  NAME: MakerlandManager
+  DISPLAY_NAME: Makerland Manager
+Process:
+  - Processor: com.github.charlespick.intune-apps.processors/GitHubReleaseAsset
+    Arguments:
+      github_repo: makerland-hq/makerland-manager
+      asset_regex: makerland-manager-[\d.]+-arm64\.pkg
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      filename: "%NAME%-%version%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%asset_sha256%"
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploader
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: Makerland Manager creates and manages virtual machines on Hyper-V hosts. Includes the mm command. Relaunch your terminal after installation to use it.
+      publisher: Makerland
+      information_url: https://github.com/makerland-hq/makerland-manager
+      categories: [Computer management]
+      icon: "%ICONS_DIR%/MakerlandManager.png"
+      bundleId: xyz.makerland.makerland-manager
+      bundleVersion: "%version%"
+      minimumSupportedOperatingSystem: v14_0
