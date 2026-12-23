@@ -1,6 +1,7 @@
 # 7-Zip, x64 MSI. From the engine's Recipes/7zip.yaml, with scopeTags dropped
-# (upstream placeholders; defaultScopeTags applies). 7-Zip does not update
-# itself, so MSI product code detection stays.
+# (upstream placeholders; defaultScopeTags applies) and the download checked
+# against GitHub's SHA-256 digest. 7-Zip does not update itself, so MSI product
+# code detection stays.
 url: https://github.com/ip7z/7zip
 urlRedirects: false
 preDownloadScript: |
@@ -14,6 +15,12 @@ preDownloadScript: |
   $URL = $downloader.URL
   $filename = $downloader.filename
   $fileDetectionVersion = ([VersionPro]$Version).ToString(4)
+postDownloadScript: |
+  $zipAsset = (Invoke-YardstickGitHubApi 'repos/ip7z/7zip/releases').assets | Where-Object browser_download_url -eq $url | Select-Object -First 1
+  if ([string]$zipAsset.digest -notmatch '^sha256:(?<hash>[0-9a-f]{64})$') { throw "7-Zip asset $fileName has no SHA-256 digest." }
+  $zipExpected = $Matches['hash']
+  $zipActual = (Get-FileHash -LiteralPath $fileName -Algorithm SHA256).Hash
+  if ($zipActual -ne $zipExpected) { throw "SHA-256 mismatch for ${fileName}: expected $zipExpected, got $zipActual." }
 installScript: msiexec /i <filename> /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
 iconFile: 7Zip.png

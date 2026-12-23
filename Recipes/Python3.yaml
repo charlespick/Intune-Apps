@@ -1,5 +1,6 @@
 # Python 3, 64-bit, all users. From the engine's Recipes/python3.yaml, with
 # these changes:
+#   - The installer must be signed by its publisher.
 #   - Detection compares python.exe's ProductVersion as a version, >= the
 #     packaged one, instead of an exact string match.
 #   - scopeTags and upstream's site-specific blacklist dropped.
@@ -15,6 +16,11 @@ preDownloadScript: |
   $version = $Matches['ver']
   $url = "https://www.python.org/ftp/python/$version/python-$version-amd64.exe"
   $fileName = "python-$version-amd64.exe"
+postDownloadScript: |
+  $pythonSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($pythonSignature.Status -ne 'Valid' -or $pythonSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Python Software Foundation') {
+      throw "$fileName is not validly signed by Python Software Foundation ($($pythonSignature.Status), $($pythonSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /quiet InstallAllUsers=1 PrependPath=1
 uninstallScript: <filename> /quiet /uninstall
 iconFile: Python3.png

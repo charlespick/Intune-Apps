@@ -1,5 +1,6 @@
 # Notepad++, x64. From the engine's Recipes/notepadplusplus.yaml, with these
 # changes:
+#   - The installer must be signed by its publisher.
 #   - Detection is notepad++.exe's file version, >= the packaged version,
 #     instead of ==, so a device its updater has moved on stays detected.
 #   - Version padding uses the engine's Format-FileDetectionVersion.
@@ -14,6 +15,11 @@ preDownloadScript: |
   $url = "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v$version/npp.$version.Installer.x64.exe"
   $fileName = "npp.$version.Installer.x64.exe"
   $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $nppSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($nppSignature.Status -ne 'Valid' -or $nppSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'NOTEPAD++') {
+      throw "$fileName is not validly signed by NOTEPAD++ ($($nppSignature.Status), $($nppSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /S
 uninstallScript: '"C:\Program Files\Notepad++\uninstall.exe" /S'
 iconFile: NotepadPlusPlus.png

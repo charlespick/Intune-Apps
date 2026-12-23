@@ -1,4 +1,5 @@
 # Node.js, x64 MSI. From the engine's Recipes/nodejs.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - Packages the newest LTS release. Upstream took the newest non-LTS
 #     ("Current") release, which is supported for months, not years.
 #   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
@@ -14,6 +15,11 @@ preDownloadScript: |
   $version = $release.version.TrimStart("v")
   $fileName = "node-$($release.version)-x64.msi"
   $url = "https://nodejs.org/dist/$($release.version)/$fileName"
+postDownloadScript: |
+  $nodeSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($nodeSignature.Status -ne 'Valid' -or $nodeSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'OpenJS Foundation') {
+      throw "$fileName is not validly signed by OpenJS Foundation ($($nodeSignature.Status), $($nodeSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
 iconFile: NodeJS.png

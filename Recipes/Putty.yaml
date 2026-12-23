@@ -10,6 +10,11 @@ preDownloadScript: |
   $filename = $link.Split("/")[-1]
   $Version = $filename.Split("-")[2]
   $URL = "https://the.earth.li/~sgtatham/putty/$Version/w64/$filename"
+postDownloadScript: |
+  $puttySignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($puttySignature.Status -ne 'Valid' -or $puttySignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Simon Tatham') {
+      throw "$fileName is not validly signed by Simon Tatham ($($puttySignature.Status), $($puttySignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
 iconFile: Putty.png

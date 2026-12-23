@@ -1,8 +1,8 @@
 # DBeaver Community, x64, all users. From the engine's Recipes/dbeaver.yaml,
-# with one change: detection scans both uninstall hives for DBeaver's ARP entry,
-# >= the packaged version, instead of one fixed 64-bit key. The NSIS installer
-# decides which registry view it writes to, and a wrong guess reads as
-# "not installed" forever.
+# with two changes: the installer must be signed by its publisher, and detection
+# scans both uninstall hives for DBeaver's ARP entry, >= the packaged version,
+# instead of one fixed 64-bit key. The NSIS installer decides which registry view
+# it writes to, and a wrong guess reads as "not installed" forever.
 url: https://github.com/dbeaver/dbeaver
 urlRedirects: false
 preDownloadScript: |
@@ -14,6 +14,11 @@ preDownloadScript: |
   $version = $downloader.LatestVersion
   $url = $downloader.URL
   $filename = $downloader.filename
+postDownloadScript: |
+  $dbeaverSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($dbeaverSignature.Status -ne 'Valid' -or $dbeaverSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'DBeaver Corp') {
+      throw "$fileName is not validly signed by DBeaver Corp ($($dbeaverSignature.Status), $($dbeaverSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /allusers /S
 uninstallScript: '"C:\Program Files\DBeaver\Uninstall.exe" /allusers /S'
 iconFile: DBeaver.png

@@ -1,4 +1,5 @@
 # Git for Windows, 64-bit. From the engine's Recipes/Git.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - Release from the GitHub API's latest release instead of scraping the
 #     releases page. The version is the installer's: 2.56.0 for windows.1,
 #     2.56.0.2 for windows.2, matching git.exe's file version.
@@ -23,6 +24,11 @@ preDownloadScript: |
   $url = $asset.browser_download_url
   $version = ($fileName -replace '^Git-', '') -replace '-64-bit\.exe$', ''
   $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $gitSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($gitSignature.Status -ne 'Valid' -or $gitSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Johannes Schindelin') {
+      throw "$fileName is not validly signed by Johannes Schindelin ($($gitSignature.Status), $($gitSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /VERYSILENT /NORESTART /SUPPRESSMSGBOXES /SP- /COMPONENTS="ext,ext\shellhere,ext\guihere,gitlfs,assoc,assoc_sh,windowsterminal" /o:CURLOption=WinSSL /o:PathOption=Cmd /o:SSHOption=OpenSSH /o:CRLFOption=CRLFAlways /o:UseCredentialManager=Enabled
 uninstallScript: '"C:\Program Files\Git\unins000.exe" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES'
 iconFile: Git.png

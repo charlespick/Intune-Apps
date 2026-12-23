@@ -12,9 +12,10 @@ an ARM64 build. See [`Recipes/`](Recipes/) for the full list.
 
 ## What's different about these recipes
 
-- **Verified downloads.** Recipes check every download against the publisher's
-  SHA-256, from a checksum file or the GitHub API's asset digest, and check
-  Authenticode signatures where the publisher signs.
+- **Verified downloads.** Recipes check each download's Authenticode signature
+  against the publisher's name, its SHA-256 against the one the publisher or the
+  GitHub API lists, or both. The exception is OpenRGB, which is unsigned and
+  publishes no checksum, so only its size and version are checked.
 - **Latest release from the source.** Versions come from the vendor's API or
   release feed, not from scraping a download page where an API exists.
 - **Version-tolerant detection.** Where a recipe's detection compares versions,

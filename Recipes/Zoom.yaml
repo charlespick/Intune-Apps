@@ -1,5 +1,6 @@
 # Zoom Workplace, x64 MSI. From the engine's Recipes/zoom.yaml, with these
 # changes:
+#   - The installer must be signed by its publisher.
 #   - Detection is Zoom.exe's file version, >= the packaged version, instead of
 #     the MSI product code, so a device Zoom has updated itself stays detected.
 #     Zoom.exe's version is the same 4-part string as the download URL's.
@@ -9,6 +10,11 @@ preDownloadScript: |
   if ($url -notmatch '/prod/(?<ver>[0-9]+(\.[0-9]+){2,3})/') { throw "Unexpected Zoom download '$url'." }
   $version = $Matches['ver']
   $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $zoomSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($zoomSignature.Status -ne 'Valid' -or $zoomSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Zoom Communications, Inc.') {
+      throw "$fileName is not validly signed by Zoom Communications, Inc. ($($zoomSignature.Status), $($zoomSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart ZConfig="AddFWException=1" MSIRestartManagerControl=Disable
 uninstallScript: msiexec /x <productcode> /qn /norestart
 fileName: ZoomInstallerFull.msi

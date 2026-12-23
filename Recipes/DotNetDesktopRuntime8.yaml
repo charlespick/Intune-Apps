@@ -15,6 +15,11 @@ preDownloadScript: |
   $url = [string]$file.url
   $fileName = ($url -split "/")[-1]
   $registryDetectionValueName = $version
+postDownloadScript: |
+  $dotnetSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($dotnetSignature.Status -ne 'Valid' -or $dotnetSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne '.NET') {
+      throw "$fileName is not validly signed by .NET ($($dotnetSignature.Status), $($dotnetSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /install /quiet /norestart
 uninstallScript: <filename> /uninstall /quiet /norestart
 iconFile: DotNet.png

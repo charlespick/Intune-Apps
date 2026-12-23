@@ -1,5 +1,6 @@
 # Visual Studio Code, x64 system installer. From the engine's
 # Recipes/visualstudiocode.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - Detection is Code.exe's file version, >= the packaged version, instead of
 #     ==. VS Code updates itself, and an updated device should stay detected.
 #   - scopeTags and upstream's site-specific blacklist dropped.
@@ -10,6 +11,11 @@ preDownloadScript: |
   if ($fileName -notmatch '^VSCodeSetup-x64-(?<ver>[0-9]+\.[0-9]+\.[0-9]+)\.exe$') { throw "Unexpected VS Code download '$url'." }
   $version = $Matches['ver']
   $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $codeSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($codeSignature.Status -ne 'Valid' -or $codeSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Microsoft Corporation') {
+      throw "$fileName is not validly signed by Microsoft Corporation ($($codeSignature.Status), $($codeSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /VERYSILENT /NORESTART /MERGETASKS=!runcode
 uninstallScript: '"C:\Program Files\Microsoft VS Code\unins000.exe" /VERYSILENT /NORESTART'
 iconFile: VisualStudioCode.png

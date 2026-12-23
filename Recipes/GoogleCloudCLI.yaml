@@ -5,6 +5,9 @@
 # C:\Program Files\Google\Cloud SDK\google-cloud-sdk, turns off the CLI's own
 # update check and adds its bin folder to the system PATH.
 #
+# Google lists this archive's SHA-256 under its other name,
+# google-cloud-sdk-<version>-windows-x86_64-bundled-python.zip.
+#
 # Google's Windows ARM archive lags the x64 one and has no bundled Python, so
 # ARM64 devices run this one under emulation.
 url: https://dl.google.com/dl/cloudsdk/channels/rapid/components-2.json
@@ -15,6 +18,11 @@ preDownloadScript: |
   $fileName = "google-cloud-cli-$version-windows-x86_64.zip"
   $url = "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/$fileName"
 postDownloadScript: |
+  $gcPage = (Invoke-WebRequest 'https://docs.cloud.google.com/sdk/docs/downloads-versioned-archives' -UseBasicParsing).Content
+  if ($gcPage -notmatch "google-cloud-sdk-$([regex]::Escape($version))-windows-x86_64-bundled-python\.zip\s*</a>(?:(?!</tr>)[\s\S])*?(?<hash>[0-9a-f]{64})") { throw "Google's download page lists no SHA-256 for Google Cloud CLI $version." }
+  $gcExpected = $Matches['hash']
+  $gcActual = (Get-FileHash -LiteralPath $fileName -Algorithm SHA256).Hash
+  if ($gcActual -ne $gcExpected) { throw "SHA-256 mismatch for ${fileName}: expected $gcExpected, got $gcActual." }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $gcZip = [IO.Compression.ZipFile]::OpenRead((Join-Path (Get-Location).Path $fileName))
   try {

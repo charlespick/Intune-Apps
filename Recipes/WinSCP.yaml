@@ -1,4 +1,5 @@
 # WinSCP, all users. From the engine's Recipes/winscp.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - No Selenium. The download page's "Direct download" link is a signed CDN
 #     URL in plain HTML, so the pre-download script reads it and BITS fetches it.
 #     Upstream drove headless Firefox.
@@ -17,6 +18,11 @@ preDownloadScript: |
   $cdn = [regex]::Match($page, 'href="(https://cdn\.winscp\.net/files/' + [regex]::Escape($fileName) + '\?secure=[^"]+)"')
   if (-not $cdn.Success) { throw "No direct CDN link for $fileName." }
   $url = [System.Net.WebUtility]::HtmlDecode($cdn.Groups[1].Value)
+postDownloadScript: |
+  $winscpSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($winscpSignature.Status -ne 'Valid' -or $winscpSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Martin Přikryl') {
+      throw "$fileName is not validly signed by Martin Přikryl ($($winscpSignature.Status), $($winscpSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> /VERYSILENT /ALLUSERS /NORESTART
 uninstallScript: '"%ProgramFiles(x86)%\WinSCP\unins000.exe" /VERYSILENT /NORESTART'
 iconFile: WinSCP.png

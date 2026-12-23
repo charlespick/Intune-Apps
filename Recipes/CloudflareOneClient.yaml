@@ -1,5 +1,6 @@
 # Cloudflare One Client (WARP), Windows MSI. From the engine's
 # Recipes/cloudflareoneclient.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - Release "API": downloads.cloudflareclient.com/v1/download/windows/ga 302s
 #     to .../windows/version/<version>. The version is the last path segment and
 #     is the same 4-part string as "Cloudflare WARP.exe"'s file version.
@@ -16,6 +17,11 @@ urlRedirects: true
 preDownloadScript: |
   $version = ($url -split '/' | Select-Object -Last 1)
   $fileDetectionVersion = $version
+postDownloadScript: |
+  $cfSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($cfSignature.Status -ne 'Valid' -or $cfSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Cloudflare, Inc.') {
+      throw "$fileName is not validly signed by Cloudflare, Inc. ($($cfSignature.Status), $($cfSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart ORGANIZATION="makerland" ONBOARDING="false" SERVICE_MODE="warp"
 uninstallScript: msiexec /x <productcode> /qn /norestart
 fileName: CloudflareWarp.msi

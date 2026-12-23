@@ -1,5 +1,5 @@
 # WinMerge, x64, machine-wide. From the engine's Recipes/winmerge.yaml,
-# unchanged apart from the id and icon name.
+# unchanged apart from the id, icon name and signature check.
 url: https://github.com/WinMerge/winmerge/releases
 urlRedirects: false
 preDownloadScript: |
@@ -14,6 +14,11 @@ preDownloadScript: |
   $version = $match.Groups['version'].Value
   $url = $asset.browser_download_url
   $fileName = $asset.name
+postDownloadScript: |
+  $winmergeSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($winmergeSignature.Status -ne 'Valid' -or $winmergeSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Takashi Sawanaka') {
+      throw "$fileName is not validly signed by Takashi Sawanaka ($($winmergeSignature.Status), $($winmergeSignature.SignerCertificate.Subject))."
+  }
 # Machine-wide x64 Setup EXE selected explicitly; PerUser and portable ZIP assets are excluded. Inno Setup confirmed by .itext+.bss section evidence.
 installScript: <filename> /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 powerShellUninstallScript: |

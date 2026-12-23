@@ -7,6 +7,11 @@ preDownloadScript: |
   $fileName = ($url -split '/')[-1]
   if ($fileName -notmatch '^azure-cli-(?<ver>[0-9]+\.[0-9]+\.[0-9]+)-x64\.msi$') { throw "Unexpected Azure CLI download '$url'." }
   $version = $Matches['ver']
+postDownloadScript: |
+  $azSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($azSignature.Status -ne 'Valid' -or $azSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Microsoft Corporation') {
+      throw "$fileName is not validly signed by Microsoft Corporation ($($azSignature.Status), $($azSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
 iconFile: AzureCLI.png

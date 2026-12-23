@@ -1,5 +1,5 @@
 # Postman, x64, per user. From the engine's Recipes/postman.yaml, apart from
-# the id, icon name and downloadScript.
+# the id, icon name, downloadScript and signature check.
 #
 # Postman's Squirrel installer only installs per user, so this runs in the
 # signed-in user's context (installExperience: user) under %LocalAppData%.
@@ -18,6 +18,11 @@ preDownloadScript: |
 downloadScript: |
   # dl.pstmn.io sends no Content-Length, which BITS rejects outside -Dynamic mode.
   Invoke-WebRequest -Uri $url -OutFile (Join-Path (Get-Location).Path $fileName) -UseBasicParsing
+postDownloadScript: |
+  $postmanSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($postmanSignature.Status -ne 'Valid' -or $postmanSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Postman, Inc.') {
+      throw "$fileName is not validly signed by Postman, Inc. ($($postmanSignature.Status), $($postmanSignature.SignerCertificate.Subject))."
+  }
 installScript: <filename> -s
 powerShellUninstallScript: |
   # Postman's Squirrel installer auto-launches the app, and Squirrel refuses to

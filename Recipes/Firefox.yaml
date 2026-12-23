@@ -1,5 +1,6 @@
 # Mozilla Firefox, 64-bit en-US MSI. From the engine's Recipes/firefox.yaml,
 # with these changes:
+#   - The installer must be signed by its publisher.
 #   - Detection is firefox.exe's file version, >= the packaged version, instead
 #     of a registry key whose name holds the version. Firefox updates itself,
 #     which renames that key and made an updated device look uninstalled.
@@ -11,6 +12,11 @@ preDownloadScript: |
   if ($fileName -notmatch '^Firefox Setup (?<ver>[0-9]+(\.[0-9]+)+)\.msi$') { throw "Unexpected Firefox download '$url'." }
   $version = $Matches['ver']
   $fileDetectionVersion = Format-FileDetectionVersion $version
+postDownloadScript: |
+  $firefoxSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($firefoxSignature.Status -ne 'Valid' -or $firefoxSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Mozilla Corporation') {
+      throw "$fileName is not validly signed by Mozilla Corporation ($($firefoxSignature.Status), $($firefoxSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i "<filename>" /qn /norestart
 uninstallScript: '"%ProgramFiles%\Mozilla Firefox\uninstall\helper.exe" -ms'
 iconFile: Firefox.png

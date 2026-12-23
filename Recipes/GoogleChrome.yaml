@@ -1,5 +1,6 @@
 # Google Chrome, 64-bit enterprise MSI. From the engine's
-# Recipes/googlechrome.yaml, with two changes:
+# Recipes/googlechrome.yaml, with these changes:
+#   - The installer must be signed by its publisher.
 #   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
 #   - Detection is chrome.exe's file version, >= the packaged version, instead
 #     of the MSI product code. Chrome updates itself between our packages, so
@@ -15,6 +16,11 @@ preDownloadScript: |
   $JSON = $Content.content | ConvertFrom-JSON
   $Version = $JSON.releases[0].version
   $fileDetectionVersion = $Version
+postDownloadScript: |
+  $chromeSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($chromeSignature.Status -ne 'Valid' -or $chromeSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Google LLC') {
+      throw "$fileName is not validly signed by Google LLC ($($chromeSignature.Status), $($chromeSignature.SignerCertificate.Subject))."
+  }
 installScript: msiexec /i <filename> /qn /norestart
 uninstallScript: msiexec /x <productcode> /qn /norestart
 fileName: googlechromestandaloneenterprise64.msi

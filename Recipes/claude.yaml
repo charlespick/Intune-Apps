@@ -27,6 +27,11 @@ preDownloadScript: |
   }
   $version = $Matches['ver']
   $fileName = $Matches['file']
+postDownloadScript: |
+  $claudeSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($claudeSignature.Status -ne 'Valid' -or $claudeSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne 'Anthropic, PBC') {
+      throw "$fileName is not validly signed by Anthropic, PBC ($($claudeSignature.Status), $($claudeSignature.SignerCertificate.Subject))."
+  }
 powerShellInstallScript: |
   $ErrorActionPreference = 'Stop'
   $package = Join-Path $PSScriptRoot '<filename>'
