@@ -1,0 +1,38 @@
+# .NET SDK 11, x64. Same as DotNetSdk10.yaml, for the 11.0 channel.
+#
+# Installs side by side with .NET SDK 10. Yardstick matches versions by
+# displayName, so this only ever supersedes older .NET SDK 11 releases; don't
+# make it supersede 10, whose runtime is still needed to run net10.0 apps.
+url: https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json
+urlRedirects: false
+preDownloadScript: |
+  $metadata = Invoke-RestMethod -Uri $url
+  $version = [string]$metadata.'latest-sdk'
+  $sdk = $metadata.releases.sdks | Where-Object version -eq $version | Select-Object -First 1
+  $file = $sdk.files | Where-Object { $_.rid -eq 'win-x64' -and $_.name -like '*.exe' } | Select-Object -First 1
+  if (-not $file) { throw "No win-x64 installer for .NET SDK $version in the release metadata." }
+  $url = [string]$file.url
+  $fileName = ($url -split "/")[-1]
+  $registryDetectionValueName = $version
+postDownloadScript: |
+  $dotnetSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
+  if ($dotnetSignature.Status -ne 'Valid' -or $dotnetSignature.SignerCertificate.GetNameInfo('SimpleName', $false) -ne '.NET') {
+      throw "$fileName is not validly signed by .NET ($($dotnetSignature.Status), $($dotnetSignature.SignerCertificate.Subject))."
+  }
+installScript: <filename> /install /quiet /norestart
+uninstallScript: <filename> /uninstall /quiet /norestart
+iconFile: DotNet.png
+id: DotNetSdk11
+displayName: .NET SDK 11
+publisher: Microsoft
+categories: ["development & design"]
+description: The .NET 11 SDK is the toolkit for building and running .NET applications, including the .NET and ASP.NET Core runtimes.
+fileType: EXE
+detectionType: registry
+registryDetectionKey: 'HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\dotnet\Setup\InstalledVersions\x64\sdk'
+registryDetectionMethod: integer
+registryDetectionOperator: equal
+registryDetectionValue: 1
+architecture: x64
+installExperience: system
+restartBehavior: suppress

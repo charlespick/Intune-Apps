@@ -1,0 +1,46 @@
+# .NET SDK 11, Microsoft's signed arm64 installer package for the newest SDK in
+# the 11.0 release metadata, checked against the SHA-512 listed there.
+# Detection is the SDK component's package receipt, whose identifier holds the
+# version.
+Description: Packages .NET SDK 11 for Intune.
+Identifier: com.github.charlespick.intune-apps.DotNetSdk11
+MinimumVersion: "2.3"
+Input:
+  NAME: DotNetSdk11
+  DISPLAY_NAME: .NET SDK 11
+Process:
+  - Processor: URLTextSearcher
+    Arguments:
+      url: https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json
+      re_pattern: '"url":\s*"(?P<dotnet_url>https://builds\.dotnet\.microsoft\.com/dotnet/Sdk/(?P<version>[\d.]+)/dotnet-sdk-[\d.]+-osx-arm64\.pkg)",\s*"hash":\s*"(?P<dotnet_sha512>[0-9a-f]{128})"'
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneVersionGate
+    Arguments:
+      displayname: "%DISPLAY_NAME%"
+      intune_version: "%version%"
+  - Processor: URLDownloader
+    Arguments:
+      url: "%dotnet_url%"
+      filename: "%NAME%-%version%.pkg"
+  - Processor: EndOfCheckPhase
+  - Processor: com.github.charlespick.intune-apps.processors/ChecksumVerifier
+    Arguments:
+      expected_hash: "%dotnet_sha512%"
+      algorithm: sha512
+  - Processor: CodeSignatureVerifier
+    Arguments:
+      input_path: "%pathname%"
+      expected_authority_names:
+        - "Developer ID Installer: Microsoft Corporation (UBF8T346G9)"
+        - Developer ID Certification Authority
+        - Apple Root CA
+  - Processor: com.github.charlespick.intune-apps.processors/IntuneAppUploader
+    Arguments:
+      app_file: "%pathname%"
+      displayname: "%DISPLAY_NAME%"
+      description: The .NET 11 SDK is the toolkit for building and running .NET applications, including the .NET and ASP.NET Core runtimes.
+      publisher: Microsoft
+      information_url: https://dotnet.microsoft.com/
+      categories: [Development & Design]
+      icon: "%ICONS_DIR%/DotNet.png"
+      bundleId: com.microsoft.dotnet.dev.%version%.component.osx.arm64
+      bundleVersion: "%version%"
