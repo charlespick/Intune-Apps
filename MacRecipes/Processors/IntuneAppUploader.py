@@ -22,6 +22,8 @@ the changes listed in IntuneUploaderLib/IntuneUploaderBase.py:
 - With INTUNE_DRY_RUN set in the environment, it reports what it would upload
   and stops before signing in.
 - The upload URL is read after Intune reports it ready, not before.
+- After the new package is live, a missing icon is sent again, and the run fails
+  if Intune still doesn't have it.
 """
 
 import json
@@ -542,6 +544,11 @@ class IntuneAppUploader(IntuneUploaderBase):
                 if "exclude" not in assignment:
                     assignment["exclude"] = False
             self.assign_app(app_data, app_assignment_info)
+
+        # Intune drops the icon when an existing app gets a new package
+        if app_icon:
+            self.wait_for_publishing_state(timeout=publishing_state_timeout)
+            self.ensure_icon(app_data_dict["@odata.type"], app_data.largeIcon)
 
         self.env["intune_app_changed"] = True
         self.env["intuneappuploader_summary_result"] = {

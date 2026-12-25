@@ -703,6 +703,35 @@ class IntuneUploaderBase(Processor):
         with open(icon_path, "rb") as f:
             return base64.b64encode(f.read()).decode()
 
+    def ensure_icon(self, odata_type: str, large_icon: dict) -> None:
+        """Sends the app's icon again if Intune doesn't have it.
+
+        Args:
+            odata_type (str): The @odata.type of the app.
+            large_icon (dict): The largeIcon value to set.
+
+        Raises:
+            ProcessorError: If the app still has no icon after three attempts.
+        """
+        app_url = f"{self.BASE_ENDPOINT}/{self.request['id']}"
+        for attempt in range(4):
+            app = self.makeapirequest(app_url, self.token)
+            if (app.get("largeIcon") or {}).get("value"):
+                return
+            if attempt == 3:
+                break
+            if attempt:
+                time.sleep(5)
+            self.output("The app has no icon in Intune, sending it again")
+            self.makeapirequestPatch(
+                app_url,
+                self.token,
+                "",
+                json.dumps({"@odata.type": odata_type, "largeIcon": large_icon}),
+                204,
+            )
+        raise ProcessorError(f"Intune did not keep the icon of app {self.request['id']}")
+
     def assign_app(self, app, assignment_info: dict) -> None:
         """Assigns an app to groups.
 
