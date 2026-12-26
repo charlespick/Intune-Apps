@@ -1,8 +1,8 @@
 # QuickLook, MSI, all users. Not an engine recipe. The version and MSI come from
 # the latest GitHub release (prereleases excluded); the MSI is unsigned, so it is
-# checked against the SHA-256 GitHub records for the asset. QuickLook only
-# notifies about updates, so detection is the MSI product code, at the MSI's own
-# ProductVersion.
+# checked against the SHA-256 GitHub records for the asset. Detection is
+# QuickLook.exe's file version, >= the MSI's own ProductVersion, because the MSI
+# product code changes every release. The MSI is 32-bit.
 url: https://api.github.com/repos/QL-Win/QuickLook/releases/latest
 urlRedirects: false
 preDownloadScript: |
@@ -30,7 +30,11 @@ publisher: QL-Win
 categories: ["productivity"]
 description: QuickLook previews a file in File Explorer when you select it and press the spacebar.
 fileType: MSI
-detectionType: msi
+detectionType: file
+fileDetectionPath: 'C:\Program Files (x86)\QuickLook'
+fileDetectionName: QuickLook.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
 architecture: AllWithARM64
 installExperience: system
 restartBehavior: suppress

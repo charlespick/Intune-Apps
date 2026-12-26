@@ -3,7 +3,9 @@
 #   - Packages the newest LTS release. Upstream took the newest non-LTS
 #     ("Current") release, which is supported for months, not years.
 #   - scopeTags dropped (upstream placeholders); defaultScopeTags applies.
-# Node does not update itself, so MSI product code detection stays.
+#   - Detection is node.exe's file version, >= the packaged version, instead of
+#     the MSI product code, which changes every release, so a device several
+#     releases behind still matches the DETECT anchor.
 url: https://nodejs.org/dist/index.json
 urlRedirects: false
 preDownloadScript: |
@@ -13,6 +15,7 @@ preDownloadScript: |
   $release = $releaseIndex | Where-Object { $_.lts -and $_.files -contains "win-x64-msi" } | Select-Object -First 1
   if (-not $release) { throw 'No LTS Node.js release with a win-x64 MSI in the release index.' }
   $version = $release.version.TrimStart("v")
+  $fileDetectionVersion = Format-FileDetectionVersion $version
   $fileName = "node-$($release.version)-x64.msi"
   $url = "https://nodejs.org/dist/$($release.version)/$fileName"
 postDownloadScript: |
@@ -29,5 +32,9 @@ publisher: OpenJS Foundation
 categories: ["development & design"]
 description: Node.js is a JavaScript runtime built on Chrome's V8 engine.
 fileType: msi
-detectionType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\nodejs'
+fileDetectionName: node.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
 architecture: AllWithARM64

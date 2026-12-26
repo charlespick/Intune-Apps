@@ -1,6 +1,8 @@
 # PuTTY, x64 MSI. The latest-release page links the installers under a
 # moving latest/ path; the pre-download script reads the version from that
 # link and fetches the same file from the pinned <version>/ path instead.
+# Detection is putty.exe's file version, >= the packaged version, because the MSI
+# product code changes every release.
 url: https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html
 urlRedirects: false
 preDownloadScript: |
@@ -9,6 +11,7 @@ preDownloadScript: |
   if (-not $link) { throw 'No 64-bit PuTTY MSI on the latest-release page.' }
   $filename = $link.Split("/")[-1]
   $Version = $filename.Split("-")[2]
+  $fileDetectionVersion = Format-FileDetectionVersion $Version
   $URL = "https://the.earth.li/~sgtatham/putty/$Version/w64/$filename"
 postDownloadScript: |
   $puttySignature = Get-AuthenticodeSignature -LiteralPath (Join-Path (Get-Location).Path $fileName)
@@ -24,5 +27,9 @@ publisher: Simon Tatham
 categories: ["computer management"]
 description: PuTTY is a free terminal emulator for connecting to remote systems over SSH, Telnet, rlogin and serial ports, with SCP file transfer.
 fileType: msi
-detectionType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\PuTTY'
+fileDetectionName: putty.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
 architecture: x64

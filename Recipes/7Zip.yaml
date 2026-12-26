@@ -1,7 +1,7 @@
 # 7-Zip, x64 MSI. From the engine's Recipes/7zip.yaml, with scopeTags dropped
 # (upstream placeholders; defaultScopeTags applies) and the download checked
-# against GitHub's SHA-256 digest. 7-Zip does not update itself, so MSI product
-# code detection stays.
+# against GitHub's SHA-256 digest. Detection is 7z.exe's file version, >= the
+# packaged version, instead of the MSI product code, which changes every release.
 url: https://github.com/ip7z/7zip
 urlRedirects: false
 preDownloadScript: |
@@ -30,5 +30,9 @@ publisher: Igor Pavlov
 categories: ["productivity"]
 description: 7-Zip is a free, open-source file archiver for creating and opening compressed files such as .zip and .7z.
 fileType: msi
-detectionType: msi
+detectionType: file
+fileDetectionPath: '%ProgramFiles%\7-Zip'
+fileDetectionName: 7z.exe
+fileDetectionMethod: version
+fileDetectionOperator: greaterThanOrEqual
 architecture: x64
